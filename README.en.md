@@ -16,7 +16,7 @@ It works with Maus (OpenMausBot) and with any MCP client, such as Claude Code, C
 ## Install
 
 1. Download **[maus-chrome.zip](https://github.com/leninejunior/maus-chrome/releases/latest/download/maus-chrome.zip)** and unzip it somewhere permanent (or `git clone` the repo).
-2. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the `extension/` folder.
+2. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the `extension/` folder. **Microsoft Edge** works the same way at `edge://extensions`, and you can have both at once: tools use Chrome by default and take `browser: "edge"` to drive Edge.
 3. Add the MCP server to your client:
 
 ```json

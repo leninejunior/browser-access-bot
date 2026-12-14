@@ -23,17 +23,31 @@ export function token() {
 function config() { try { return JSON.parse(fs.readFileSync(path.join(DIR, 'config.json'), 'utf8')); } catch { return {}; } }
 function saveConfig(c) { fs.writeFileSync(path.join(DIR, 'config.json'), JSON.stringify(c, null, 2), { mode: 0o600 }); }
 
-// Aceita só a extensão: Origin chrome-extension://<id>. A primeira que conectar fica registrada
-// (MAUS_CHROME_EXTENSION_ID fixa outra). Páginas da web não conseguem forjar esse Origin.
-function extensionAllowed(origin) {
+// Qual navegador está do outro lado, pelo User-Agent que o próprio navegador manda (extensão não forja).
+export function browserOf(ua = '') {
+  if (/\bEdg\//.test(ua)) return 'edge';
+  if (/\bOPR\//.test(ua)) return 'opera';
+  if (/\bVivaldi\//.test(ua)) return 'vivaldi';
+  return 'chrome';
+}
+
+// Aceita só a extensão: Origin chrome-extension://<id>. Em cada navegador, a primeira que conectar fica
+// registrada (MAUS_CHROME_EXTENSION_ID fixa outra). Páginas da web não conseguem forjar esse Origin.
+function extensionAllowed(origin, browser) {
   const m = /^chrome-extension:\/\/([a-p]{32})$/.exec(origin || '');
   if (!m) return false;
+  if (process.env.MAUS_CHROME_EXTENSION_ID) return process.env.MAUS_CHROME_EXTENSION_ID === m[1];
   const c = config();
-  const pinned = process.env.MAUS_CHROME_EXTENSION_ID || c.extensionId;
-  if (pinned) return pinned === m[1];
-  saveConfig({ ...c, extensionId: m[1] });
+  const ids = { ...(c.extensionId ? { chrome: c.extensionId } : {}), ...(c.extensionIds || {}) };
+  if (ids[browser]) return ids[browser] === m[1];
+  ids[browser] = m[1];
+  const { extensionId, ...rest } = c;
+  saveConfig({ ...rest, extensionIds: ids });
   return true;
 }
+
+const NAMES = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', vivaldi: 'Vivaldi' };
+export const browserName = (b) => NAMES[b] || b;
 
 function frame(str) {
   const data = Buffer.from(str);
@@ -67,18 +81,26 @@ function parseFrames(state, chunk, onText, onClose) {
 
 export function startHub({ log = () => {} } = {}) {
   const secret = token();
-  let ext = null; // { socket, send }
+  const exts = new Map(); // navegador -> { socket, send, version }
   const pending = new Map();
+  const pick = (b) => {
+    if (b) return exts.get(b);
+    return exts.get('chrome') || exts.values().next().value;
+  };
 
   const server = http.createServer(async (req, res) => {
     const send = (code, obj) => { res.writeHead(code, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
     if (req.headers['x-maus-token'] !== secret) return send(403, { error: 'proibido' });
-    if (req.method === 'GET' && req.url === '/status') return send(200, { extension: !!ext, version: ext && ext.version });
+    if (req.method === 'GET' && req.url === '/status') {
+      const browsers = [...exts].map(([b, e]) => ({ browser: b, version: e.version }));
+      return send(200, { extension: browsers.length > 0, version: browsers[0]?.version || null, browsers });
+    }
     if (req.method !== 'POST' || req.url !== '/cmd') return send(404, { error: 'não existe' });
     let body = '';
     for await (const c of req) body += c;
     let msg; try { msg = JSON.parse(body); } catch { return send(400, { error: 'JSON inválido' }); }
-    if (!ext) return send(503, { error: 'extensão desconectada' });
+    const ext = pick(msg.browser);
+    if (!ext) return send(503, { error: msg.browser ? `o ${browserName(msg.browser)} não está conectado` : 'extensão desconectada', browsers: [...exts.keys()] });
     const id = crypto.randomUUID();
     const timer = setTimeout(() => { pending.delete(id); send(504, { error: 'a extensão não respondeu em 60 s' }); }, 60000);
     pending.set(id, (r) => { clearTimeout(timer); send(200, r); });
@@ -86,18 +108,20 @@ export function startHub({ log = () => {} } = {}) {
   });
 
   server.on('upgrade', (req, socket) => {
-    if (req.url !== '/ext' || !extensionAllowed(req.headers.origin) || !req.headers['sec-websocket-key']) {
+    const browser = browserOf(req.headers['user-agent']);
+    if (req.url !== '/ext' || !extensionAllowed(req.headers.origin, browser) || !req.headers['sec-websocket-key']) {
       socket.end('HTTP/1.1 403 Forbidden\r\n\r\n'); return;
     }
     const accept = crypto.createHash('sha1').update(req.headers['sec-websocket-key'] + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
     socket.write(`HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ${accept}\r\n\r\n`);
     const me = { socket, send: (s) => socket.write(frame(s)), version: null };
-    if (ext) ext.socket.destroy();
-    ext = me;
-    log('extensão conectada');
+    const old = exts.get(browser);
+    if (old) old.socket.destroy();
+    exts.set(browser, me);
+    log(`extensão conectada (${browserName(browser)})`);
     const state = { buf: Buffer.alloc(0), parts: [] };
     const ping = setInterval(() => me.send(JSON.stringify({ type: 'ping' })), 20000);
-    const gone = () => { clearInterval(ping); if (ext === me) { ext = null; log('extensão desconectada'); } };
+    const gone = () => { clearInterval(ping); if (exts.get(browser) === me) { exts.delete(browser); log(`extensão desconectada (${browserName(browser)})`); } };
     socket.on('data', (c) => parseFrames(state, c, (text) => {
       let m; try { m = JSON.parse(text); } catch { return; }
       if (m.type === 'hello') me.version = m.version;

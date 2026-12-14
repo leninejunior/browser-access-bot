@@ -1,6 +1,6 @@
 {
   "name": "maus-chrome",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Let your Maus (or any MCP client) open and use tabs in your own Chrome, in the background, with your own logins.",
   "type": "module",
   "bin": {

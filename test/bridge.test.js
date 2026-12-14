@@ -11,12 +11,12 @@ const ID = 'abcdefghijklmnopabcdefghijklmnop';
 process.env.MAUS_CHROME_DIR = DIR;
 process.env.MAUS_CHROME_PORT = String(PORT);
 
-function fakeExtension(origin = `chrome-extension://${ID}`) {
-  const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ext`, { headers: { origin } });
+function fakeExtension(origin = `chrome-extension://${ID}`, ua = 'Mozilla/5.0 Chrome/131.0.0.0 Safari/537.36', tabUrl = 'https://x.test/') {
+  const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ext`, { headers: { origin, 'user-agent': ua } });
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
     if (!m.id) return;
-    const result = m.cmd === 'tabs' ? [{ tab: 7, url: 'https://x.test/', title: 'X', active: true, maus: true }] : { echo: m.args };
+    const result = m.cmd === 'tabs' ? [{ tab: 7, url: tabUrl, title: 'X', active: true, maus: true }] : { echo: m.args };
     ws.send(JSON.stringify({ id: m.id, ok: true, result }));
   };
   return new Promise((res, rej) => { ws.onopen = () => res(ws); ws.onerror = () => rej(new Error('recusado')); setTimeout(() => rej(new Error('timeout ws')), 4000); });
@@ -50,5 +50,18 @@ test('duas conversas usam a mesma extensão e a página da web é barrada', asyn
   // outra extensão não toma o lugar da primeira
   await assert.rejects(fakeExtension('chrome-extension://bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb'));
   assert.equal((fs.statSync(path.join(DIR, 'token')).mode & 0o777), 0o600);
+  // o Edge conecta junto, com a própria extensão, sem derrubar o Chrome
+  const EDGE = 'ccccccccccccccccccccccccccccccccc'.slice(0, 32);
+  const edge = await fakeExtension(`chrome-extension://${EDGE}`, 'Mozilla/5.0 Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0', 'https://edge.test/');
+  const both = await a.req('tools/call', { name: 'chrome_tabs', arguments: {} });
+  assert.match(both.result.content[0].text, /## Chrome[\s\S]*x\.test[\s\S]*## Edge[\s\S]*edge\.test/);
+  const onlyEdge = await b.req('tools/call', { name: 'chrome_tabs', arguments: { browser: 'edge' } });
+  assert.match(onlyEdge.result.content[0].text, /edge\.test/);
+  assert.doesNotMatch(onlyEdge.result.content[0].text, /x\.test/);
+  // outra extensão no Edge também é barrada
+  await assert.rejects(fakeExtension('chrome-extension://dddddddddddddddddddddddddddddddd', 'Mozilla/5.0 Edg/131.0.0.0'));
+  const cfg = JSON.parse(fs.readFileSync(path.join(DIR, 'config.json'), 'utf8'));
+  assert.deepEqual(cfg.extensionIds, { chrome: ID, edge: EDGE });
+  edge.close();
   ext.close();
 });

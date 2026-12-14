@@ -48,6 +48,16 @@ Para deixar o ícone à mão, clique no quebra-cabeça 🧩 da barra do Chrome e
 
 Enquanto nenhum app estiver conectado, o ícone mostra **off**. Isso é normal.
 
+#### Usa o Microsoft Edge?
+
+É igual, e dá para ter nos dois ao mesmo tempo:
+
+1. No Edge, digite `edge://extensions` e aperte Enter.
+2. Na coluna da esquerda, ligue o **Modo de desenvolvedor**.
+3. Clique em **Carregar sem pacote** e escolha a mesma pasta **`extension`**.
+
+Com a extensão no Chrome e no Edge, o assistente usa o Chrome por padrão. Para usar o Edge, é só pedir: **"abre google.com no meu Edge"**.
+
 ### Passo 3: ligar a ponte no seu app
 
 A ponte é o arquivo `bridge/mcp.js`. Você vai precisar do **caminho completo** dele e do caminho do Node.
@@ -122,6 +132,8 @@ Na primeira vez que o assistente clicar ou digitar, o Chrome mostra uma faixa: *
 | `chrome_scroll` | Rola a página |
 | `chrome_back` | Volta uma página |
 | `chrome_close` | Fecha uma aba |
+
+Todas aceitam `browser: "edge"` para trabalhar no Edge. Sem isso, usam o Chrome.
 
 ## Atualizar
 
