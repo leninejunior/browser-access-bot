@@ -74,3 +74,17 @@ export function scroll(dy) {
   window.scrollBy(0, dy);
   return { ok: true, y: window.scrollY, height: document.documentElement.scrollHeight };
 }
+
+export function locate(ref, selectAll) {
+  const el = document.querySelector(`[data-maus-ref="${ref}"]`);
+  if (!el) return { ok: false, error: `Elemento ${ref} não existe mais. Tire um novo retrato da página.` };
+  el.scrollIntoView({ block: 'center', inline: 'center' });
+  const r = el.getBoundingClientRect();
+  if (selectAll) {
+    el.focus();
+    if (el.select) el.select(); else if (el.isContentEditable) document.execCommand('selectAll', false, null);
+  }
+  return { ok: true, x: r.left + r.width / 2, y: r.top + r.height / 2, tag: el.tagName };
+}
+
+export function hasText(text) { return !!document.body && document.body.innerText.includes(text); }

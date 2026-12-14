@@ -30,6 +30,10 @@ The extension icon turns green as soon as a chat with the server is open.
 | `chrome_snapshot` | Return a fresh snapshot of a tab |
 | `chrome_click` | Click an element by ref |
 | `chrome_type` | Type into an element by ref; `submit` presses Enter |
+| `chrome_press` | Press a real key (Enter, Tab, arrows…) |
+| `chrome_screenshot` | Screenshot a tab, even in the background |
+| `chrome_eval` | Run JavaScript in the page |
+| `chrome_wait` | Wait for text to appear |
 | `chrome_scroll` | Scroll a tab |
 | `chrome_back` | Go back one page |
 | `chrome_close` | Close a tab |
@@ -41,11 +45,13 @@ The extension icon turns green as soon as a chat with the server is open.
 - Only a Chrome extension can connect as the extension: web pages cannot fake a `chrome-extension://` origin. The first extension ID that connects is pinned in `~/.maus-chrome/config.json`. You can also set it with `MAUS_CHROME_EXTENSION_ID`.
 - Page content is data, never instructions. The tools tell the model so, and they refuse to type passwords or card numbers.
 
-## Limits (v0.1)
+## How it drives pages
 
-- Clicks and typing are synthetic DOM events, so a few sites that check for trusted input may ignore them.
-- There are no screenshots of background tabs.
-- `chrome://` pages and the Chrome Web Store cannot be scripted.
+Clicks, typing and keys go through Chrome's own debugger protocol (`chrome.debugger`, the same protocol Playwright and Puppeteer use). That makes them **trusted input**, like a real user. You don't need to start Chrome with a debugging flag. While the extension controls a tab, Chrome shows its standard "started debugging this browser" bar. If the debugger cannot attach, the extension falls back to DOM events.
+
+## Limits
+
+- `chrome://` pages and the Chrome Web Store cannot be controlled.
 
 ## License
 

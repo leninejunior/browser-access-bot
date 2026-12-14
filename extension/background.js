@@ -1,4 +1,4 @@
-import { snapshot, act, scroll } from './page.js';
+import { snapshot, act, scroll, locate, hasText } from './page.js';
 
 const PORT = 47823;
 const GROUP_TITLE = 'Maus';
@@ -49,6 +49,41 @@ async function look(tabId, maxText) {
   return { tab: tabId, ...(await run(tabId, snapshot, [maxText || 6000])), loading: t.status !== 'complete' };
 }
 
+// Controle completo pelo depurador do Chrome (o mesmo protocolo do Playwright): cliques e teclas
+// verdadeiros, print de aba em segundo plano e execução de código. Se falhar, cai no modo simples.
+const attached = new Set();
+chrome.debugger.onDetach.addListener((src) => attached.delete(src.tabId));
+chrome.tabs.onRemoved.addListener((id) => attached.delete(id));
+async function cdp(tabId, method, params = {}) {
+  if (!attached.has(tabId)) {
+    await chrome.debugger.attach({ tabId }, '1.3');
+    attached.add(tabId);
+    await chrome.debugger.sendCommand({ tabId }, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
+  }
+  return chrome.debugger.sendCommand({ tabId }, method, params);
+}
+const KEYS = { Enter: [13, '\r'], Tab: [9, '\t'], Escape: [27, ''], Backspace: [8, ''], Delete: [46, ''], ArrowUp: [38, ''], ArrowDown: [40, ''], ArrowLeft: [37, ''], ArrowRight: [39, ''], PageDown: [34, ''], PageUp: [33, ''], Home: [36, ''], End: [35, ''], Space: [32, ' '] };
+async function key(tabId, name) {
+  const [code, text] = KEYS[name] || [name.toUpperCase().charCodeAt(0), name];
+  const base = { key: name === 'Space' ? ' ' : name, code: name, windowsVirtualKeyCode: code };
+  await cdp(tabId, 'Input.dispatchKeyEvent', { type: text ? 'keyDown' : 'rawKeyDown', text: text || undefined, ...base });
+  await cdp(tabId, 'Input.dispatchKeyEvent', { type: 'keyUp', ...base });
+}
+async function realClick(tabId, ref) {
+  const p = await run(tabId, locate, [ref, false]);
+  if (!p.ok) throw new Error(p.error);
+  for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased'])
+    await cdp(tabId, 'Input.dispatchMouseEvent', { type, x: p.x, y: p.y, button: 'left', clickCount: type === 'mouseMoved' ? 0 : 1 });
+}
+async function realType(tabId, ref, text, submit) {
+  const p = await run(tabId, locate, [ref, true]);
+  if (!p.ok) throw new Error(p.error);
+  if (p.tag === 'SELECT') { const r = await run(tabId, act, [ref, 'type', text, false]); if (!r.ok) throw new Error(r.error); return; }
+  await cdp(tabId, 'Input.insertText', { text });
+  if (submit) await key(tabId, 'Enter');
+}
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
 async function handle(cmd, a) {
   switch (cmd) {
     case 'tabs': {
@@ -71,14 +106,34 @@ async function handle(cmd, a) {
     case 'snapshot': return look(a.tab, a.maxText);
     case 'click':
     case 'type': {
-      const r = await run(a.tab, act, [a.ref, cmd, a.text ?? '', !!a.submit]);
-      if (!r.ok) throw new Error(r.error);
-      await new Promise((res) => setTimeout(res, 600));
+      try {
+        if (cmd === 'click') await realClick(a.tab, a.ref); else await realType(a.tab, a.ref, a.text ?? '', !!a.submit);
+      } catch (e) {
+        if (/não existe mais/.test(e.message)) throw e;
+        const r = await run(a.tab, act, [a.ref, cmd, a.text ?? '', !!a.submit]);
+        if (!r.ok) throw new Error(r.error);
+      }
+      await sleep(700);
       return look(a.tab, a.maxText);
+    }
+    case 'press': { await key(a.tab, a.key); await sleep(500); return look(a.tab, a.maxText); }
+    case 'screenshot': {
+      const r = await cdp(a.tab, 'Page.captureScreenshot', { format: 'jpeg', quality: 70, fromSurface: true, captureBeyondViewport: !!a.fullPage });
+      return { data: r.data, mimeType: 'image/jpeg' };
+    }
+    case 'eval': {
+      const r = await cdp(a.tab, 'Runtime.evaluate', { expression: a.expression, returnByValue: true, awaitPromise: true, userGesture: true });
+      if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text);
+      return r.result.value;
+    }
+    case 'wait': {
+      const end = Date.now() + Math.min(a.timeout || 10000, 50000);
+      while (Date.now() < end) { if (await run(a.tab, hasText, [a.text]).catch(() => false)) return look(a.tab, a.maxText); await sleep(400); }
+      throw new Error(`O texto "${a.text}" não apareceu.`);
     }
     case 'scroll': return run(a.tab, scroll, [a.dy || 600]);
     case 'back': await chrome.tabs.goBack(a.tab); return look(a.tab, a.maxText);
-    case 'close': await chrome.tabs.remove(a.tab); return { closed: a.tab };
+    case 'close': if (attached.has(a.tab)) await chrome.debugger.detach({ tabId: a.tab }).catch(() => {}); await chrome.tabs.remove(a.tab); return { closed: a.tab };
     default: throw new Error(`Comando desconhecido: ${cmd}`);
   }
 }
