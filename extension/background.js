@@ -82,9 +82,22 @@ async function realType(tabId, ref, text, submit) {
   await cdp(tabId, 'Input.insertText', { text });
   if (submit) await key(tabId, 'Enter');
 }
+// A aba do Maus nunca rouba o lugar da aba que a pessoa estava vendo.
+const restoreTo = new Map();
+// Só nos segundos logo depois de uma ação do Maus: se a pessoa clicar na aba depois, ela fica.
+function keepBack(tabId, prevId) { if (prevId) restoreTo.set(tabId, { prev: prevId, until: Date.now() + 4000 }); }
+function touch(tabId) { const r = restoreTo.get(tabId); if (r) r.until = Date.now() + 4000; }
+chrome.tabs.onActivated.addListener(async ({ tabId }) => {
+  const r = restoreTo.get(tabId);
+  if (!r || Date.now() > r.until) return;
+  await sleep(50);
+  chrome.tabs.update(r.prev, { active: true }).catch(() => restoreTo.delete(tabId));
+});
+chrome.tabs.onRemoved.addListener((id) => restoreTo.delete(id));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function handle(cmd, a) {
+  if (a.tab) touch(a.tab);
   switch (cmd) {
     case 'tabs': {
       const tabs = await chrome.tabs.query({});
@@ -95,12 +108,16 @@ async function handle(cmd, a) {
       if (a.tab) tab = await chrome.tabs.update(a.tab, { url: a.url });
       else {
         const win = await chrome.windows.getLastFocused({ windowTypes: ['normal'] }).catch(() => null);
+        const [prev] = await chrome.tabs.query({ active: true, windowId: win ? win.id : chrome.windows.WINDOW_ID_CURRENT });
         tab = await chrome.tabs.create({ url: a.url, active: false, windowId: win ? win.id : undefined });
+        keepBack(tab.id, prev && prev.id);
         const g = await mausGroup(tab.windowId);
         if (g) await chrome.tabs.group({ groupId: g, tabIds: [tab.id] });
         else { const id = await chrome.tabs.group({ tabIds: [tab.id] }); await chrome.tabGroups.update(id, { title: GROUP_TITLE, color: 'purple' }); }
       }
-      await new Promise((r) => setTimeout(r, 300));
+      await sleep(300);
+      const now = await chrome.tabs.get(tab.id);
+      if (now.active && restoreTo.get(tab.id)) await chrome.tabs.update(restoreTo.get(tab.id).prev, { active: true }).catch(() => {});
       return look(tab.id, a.maxText);
     }
     case 'snapshot': return look(a.tab, a.maxText);
@@ -133,6 +150,7 @@ async function handle(cmd, a) {
     }
     case 'scroll': return run(a.tab, scroll, [a.dy || 600]);
     case 'back': await chrome.tabs.goBack(a.tab); return look(a.tab, a.maxText);
+    case 'focus': restoreTo.delete(a.tab); await chrome.tabs.update(a.tab, { active: true }); return { focused: a.tab };
     case 'close': if (attached.has(a.tab)) await chrome.debugger.detach({ tabId: a.tab }).catch(() => {}); await chrome.tabs.remove(a.tab); return { closed: a.tab };
     default: throw new Error(`Comando desconhecido: ${cmd}`);
   }
