@@ -1,60 +1,152 @@
 # maus-chrome
 
-[Português (tutorial passo a passo)](README.pt-BR.md)
+![maus-chrome](docs/img/banner.png)
 
-Let your AI assistant open and use tabs in **your own Chrome**, already signed in to your accounts, **without bringing Chrome to the front** and without a second browser to log into.
+Deixe o seu assistente de IA abrir e usar abas no **seu próprio Chrome**, já logado nas suas contas, **sem trazer o Chrome para a frente**. Não é preciso logar num navegador separado.
 
-It has two small parts and no dependencies:
+Funciona com o Maus (OpenMausBot) e com qualquer app que aceite servidor MCP: Claude Code, Claude Desktop, Cursor e outros.
 
-- **Extension** (`extension/`): Manifest V3. It opens tabs in the background inside a purple **"Maus"** tab group, reads pages, clicks and types.
-- **Bridge** (`bridge/mcp.js`): an MCP server over stdio. Every chat or agent that loads it shares one local hub on `127.0.0.1:47823`, so any conversation can use the same Chrome.
+[English](README.en.md)
 
-It works with Maus (OpenMausBot) and with any MCP client, such as Claude Code, Claude Desktop or Cursor.
+![Como funciona](docs/img/como-funciona.png)
 
-## Install
+---
 
-1. Clone the repo, or `npm i -g maus-chrome`.
-2. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the `extension/` folder.
-3. Add the MCP server to your client:
+## Tutorial de instalação (manual, uns 5 minutos)
 
-```json
-{ "mcpServers": { "maus-chrome": { "command": "node", "args": ["/path/to/maus-chrome/bridge/mcp.js"] } } }
+### Antes de começar
+
+Você precisa de:
+- **Google Chrome** (ou outro navegador baseado no Chrome: Edge, Brave, Arc).
+- **Node.js 20 ou mais novo.** Para conferir, abra o Terminal e rode `node -v`. Se não tiver, baixe a versão LTS em https://nodejs.org.
+
+### Passo 1: baixar o projeto
+
+**Opção A, sem terminal (mais fácil):**
+1. Baixe o arquivo pronto: **[maus-chrome.zip](https://github.com/leninejunior/maus-chrome/releases/latest/download/maus-chrome.zip)**
+2. Dê dois cliques no zip para descompactar.
+3. Mova a pasta `maus-chrome` para um lugar fixo, por exemplo `Documentos/maus-chrome`.
+
+**Opção B, com terminal:**
+```bash
+git clone https://github.com/leninejunior/maus-chrome.git ~/maus-chrome
 ```
 
-The extension icon turns green as soon as a chat with the server is open.
+> ⚠️ **Não apague nem mova essa pasta depois.** O Chrome carrega a extensão direto dela.
 
-## Tools
+### Passo 2: instalar a extensão no Chrome
 
-| Tool | What it does |
+1. Na barra de endereço do Chrome, digite `chrome://extensions` e aperte Enter.
+2. No canto superior direito, ligue o **Modo do desenvolvedor**.
+3. Clique em **Carregar sem compactação** (ou *Load unpacked*).
+4. Escolha a pasta **`extension`**, que fica dentro da pasta `maus-chrome`. Escolha a pasta `extension`, e não a `maus-chrome` inteira.
+5. O cartão **Maus no Chrome** vai aparecer.
+
+![Instalando a extensão em chrome://extensions](docs/img/extensoes.png)
+
+Para deixar o ícone à mão, clique no quebra-cabeça 🧩 da barra do Chrome e fixe o 📌 do **Maus no Chrome**.
+
+Enquanto nenhum app estiver conectado, o ícone mostra **off**. Isso é normal.
+
+### Passo 3: ligar a ponte no seu app
+
+A ponte é o arquivo `bridge/mcp.js`. Você vai precisar do **caminho completo** dele e do caminho do Node.
+
+Para descobrir os dois, rode no Terminal:
+```bash
+which node                                 # ex.: /usr/local/bin/node
+echo ~/maus-chrome/bridge/mcp.js           # troque pelo lugar onde você salvou a pasta
+```
+
+Depois siga só a parte do seu app:
+
+**Maus (OpenMausBot)**
+1. Abra **Apps → Servidores MCP → Adicionar**.
+2. Preencha assim:
+   - Nome: `maus-chrome`
+   - Comando: o caminho do `node` (ex.: `/usr/local/bin/node`)
+   - Argumento: o caminho do `mcp.js` (ex.: `/Users/voce/maus-chrome/bridge/mcp.js`)
+3. Salve. A ponte fica disponível para todos os seus bots. Para desligar em algum bot, vá nas configurações dele, em **Apps que pode usar**.
+
+Atalho: você também pode pedir ao seu Maus em texto, por exemplo: *"adiciona o servidor MCP maus-chrome com o comando /usr/local/bin/node e o argumento /Users/voce/maus-chrome/bridge/mcp.js"*.
+
+**Claude Code**
+```bash
+claude mcp add maus-chrome --scope user -- node ~/maus-chrome/bridge/mcp.js
+```
+
+**Claude Desktop**
+
+Abra **Configurações → Desenvolvedor → Editar configuração** e coloque:
+```json
+{
+  "mcpServers": {
+    "maus-chrome": { "command": "node", "args": ["/Users/voce/maus-chrome/bridge/mcp.js"] }
+  }
+}
+```
+Depois feche e abra o Claude Desktop de novo.
+
+**Cursor**
+
+Use o mesmo bloco JSON do Claude Desktop, no arquivo `~/.cursor/mcp.json`.
+
+### Passo 4: testar
+
+1. Abra uma conversa nova no seu app.
+2. Peça: **"abre google.com no meu Chrome e pesquisa clima"**.
+3. Confira o resultado:
+   - O ícone da extensão sai do **off**.
+   - Uma aba nova aparece no grupo roxo **Maus**.
+   - O Chrome continua atrás, e você continua na aba em que estava.
+
+![Aba do assistente no grupo Maus](docs/img/grupo.png)
+
+Na primeira vez que o assistente clicar ou digitar, o Chrome mostra uma faixa: **"Maus no Chrome começou a depurar este navegador"**. É o aviso padrão do Chrome quando uma extensão controla páginas de verdade, igual ao de outras extensões de IA. Pode deixar aberta. Se você clicar em **Cancelar**, a extensão para de controlar até a próxima ação.
+
+---
+
+## O que o assistente consegue fazer
+
+| Ferramenta | O que faz |
 |---|---|
-| `chrome_tabs` | List open tabs |
-| `chrome_open` | Open a URL in a new background tab and return a page snapshot with element refs (`e1`, `e2`…) |
-| `chrome_snapshot` | Return a fresh snapshot of a tab |
-| `chrome_click` | Click an element by ref |
-| `chrome_type` | Type into an element by ref; `submit` presses Enter |
-| `chrome_press` | Press a real key (Enter, Tab, arrows…) |
-| `chrome_screenshot` | Screenshot a tab, even in the background |
-| `chrome_eval` | Run JavaScript in the page |
-| `chrome_wait` | Wait for text to appear |
-| `chrome_scroll` | Scroll a tab |
-| `chrome_back` | Go back one page |
-| `chrome_close` | Close a tab |
+| `chrome_tabs` | Lista as abas abertas |
+| `chrome_open` | Abre um endereço numa aba nova em segundo plano e devolve o retrato da página |
+| `chrome_snapshot` | Lê de novo a página |
+| `chrome_click` | Clica num botão ou link |
+| `chrome_type` | Escreve num campo; com `submit`, aperta Enter |
+| `chrome_press` | Aperta uma tecla de verdade: Enter, Tab, setas… |
+| `chrome_screenshot` | Tira print da aba, mesmo em segundo plano |
+| `chrome_eval` | Roda JavaScript na página |
+| `chrome_wait` | Espera um texto aparecer |
+| `chrome_scroll` | Rola a página |
+| `chrome_back` | Volta uma página |
+| `chrome_close` | Fecha uma aba |
 
-## Security
+## Atualizar
 
-- The hub listens only on `127.0.0.1`.
-- Chat requests need a random token stored in `~/.maus-chrome/token` (mode 600). A web page cannot read that file, and without the token the hub refuses the request.
-- Only a Chrome extension can connect as the extension: web pages cannot fake a `chrome-extension://` origin. The first extension ID that connects is pinned in `~/.maus-chrome/config.json`. You can also set it with `MAUS_CHROME_EXTENSION_ID`.
-- Page content is data, never instructions. The tools tell the model so, and they refuse to type passwords or card numbers.
+1. Baixe o [zip mais novo](https://github.com/leninejunior/maus-chrome/releases/latest/download/maus-chrome.zip) e troque os arquivos dentro da **mesma pasta**, ou rode `git pull` nela.
+2. Em `chrome://extensions`, clique em ↻ no cartão **Maus no Chrome**.
+3. Reinicie o app, ou só abra uma conversa nova.
 
-## How it drives pages
+## Se algo não funcionar
 
-Clicks, typing and keys go through Chrome's own debugger protocol (`chrome.debugger`, the same protocol Playwright and Puppeteer use). That makes them **trusted input**, like a real user. You don't need to start Chrome with a debugging flag. While the extension controls a tab, Chrome shows its standard "started debugging this browser" bar. If the debugger cannot attach, the extension falls back to DOM events.
+| Sintoma | O que fazer |
+|---|---|
+| Ícone continua **off** | A ponte não está rodando. Confira os caminhos do passo 3 e abra uma conversa nova no app. |
+| "A extensão não está conectada" | Em `chrome://extensions`, confira se o **Maus no Chrome** está ligado e clique em ↻. |
+| Erro de `node` no app | Use o caminho completo do Node (`which node`), não só `node`. |
+| Trocou a extensão de pasta ou reinstalou e não conecta mais | Apague o arquivo `~/.maus-chrome/config.json` e abra uma conversa nova. Por segurança, a ponte só aceita a primeira extensão que se conectou. |
+| Um site não aceita o clique | Peça para o assistente usar `chrome_press` com Enter, ou tentar de novo depois de ler a página. |
+| Páginas `chrome://` e a Chrome Web Store | O Chrome não deixa nenhuma extensão controlar essas páginas. |
 
-## Limits
+## Segurança
 
-- `chrome://` pages and the Chrome Web Store cannot be controlled.
+- A ponte só escuta no próprio computador (`127.0.0.1`). Nada fica exposto na rede.
+- Cada pedido precisa de uma chave aleatória guardada em `~/.maus-chrome/token`, que só o seu usuário pode ler. Sites não conseguem ler essa chave.
+- Só a extensão consegue se conectar como extensão. Uma página da web não consegue se passar por ela.
+- O assistente é orientado a tratar o conteúdo das páginas como dado, nunca como ordem, e a não digitar senhas nem dados de cartão.
 
-## License
+## Licença
 
-MIT
+MIT. Pode usar, mudar e redistribuir à vontade.
