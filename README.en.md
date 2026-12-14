@@ -8,10 +8,10 @@ Let your AI assistant open and use tabs in **your own Chrome**, already signed i
 
 It has two small parts and no dependencies:
 
-- **Extension** (`extension/`): Manifest V3. It opens tabs in the background inside a purple **"Maus"** tab group, reads pages, clicks and types.
+- **Extension** (`extension/`): Manifest V3. It opens tabs in the background inside a tab group named after the bot (purple **"Maus"** for Maus), reads pages, clicks and types.
 - **Bridge** (`bridge/mcp.js`): an MCP server over stdio. Every chat or agent that loads it shares one local hub on `127.0.0.1:47823`, so any conversation can use the same Chrome.
 
-It works with Maus (OpenMausBot) and with any MCP client, such as Claude Code, Claude Desktop or Cursor.
+It works with Maus (OpenMausBot) and with any MCP client, such as Claude Code, Claude Desktop, Cursor, Codex, Windsurf, VS Code or Gemini CLI.
 
 ## Install
 
@@ -26,6 +26,28 @@ It works with Maus (OpenMausBot) and with any MCP client, such as Claude Code, C
 ![Load unpacked](docs/img/extensoes.png)
 
 The extension icon turns green as soon as a chat with the server is open.
+
+Codex uses TOML in `~/.codex/config.toml` (`[mcp_servers.maus-chrome]`, `command = "node"`, `args = [".../bridge/mcp.js"]`). VS Code uses `.vscode/mcp.json` with a `servers` key and `"type": "stdio"`.
+
+## Bots without MCP: command line
+
+Any bot that can run a shell command can use it:
+
+```bash
+node /path/to/maus-chrome/bridge/cli.js open https://example.com --name "My bot"
+node /path/to/maus-chrome/bridge/cli.js type 123 e4 "hello" --submit --name "My bot"
+node /path/to/maus-chrome/bridge/cli.js tabs --json
+```
+
+Commands: `tabs`, `open`, `snapshot`, `click`, `type`, `press`, `screenshot`, `eval`, `wait`, `scroll`, `back`, `close`. Options: `--name`, `--browser edge`, `--json`. It starts the hub by itself if needed (`bridge/serve.js`). Run `cli.js help` for details.
+
+## Many bots, one browser
+
+Any number of bots can share the same browser at once:
+
+- **Each bot gets its own tab group**, named after it. The name comes from the MCP client (`clientInfo`), or from `--name "My bot"` / `MAUS_CHROME_AGENT`.
+- **A bot can only act on its own tabs** and on the person's own tabs (outside any bot group). Other bots' tabs are read-only for it (snapshot, screenshot, wait).
+- **Activity log:** `~/.maus-chrome/activity.log` (mode 600) records time, bot, browser, command, tab and opened URL. Typed text is never logged.
 
 ## Tools
 

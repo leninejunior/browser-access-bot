@@ -1,6 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { spawn, execFile } from 'node:child_process';
+import { promisify } from 'node:util';
+const run = async (...a) => (await promisify(execFile)(process.execPath, ['bridge/cli.js', ...a], { env: process.env, encoding: 'utf8' })).stdout;
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -11,19 +13,25 @@ const ID = 'abcdefghijklmnopabcdefghijklmnop';
 process.env.MAUS_CHROME_DIR = DIR;
 process.env.MAUS_CHROME_PORT = String(PORT);
 
+const seen = [];
 function fakeExtension(origin = `chrome-extension://${ID}`, ua = 'Mozilla/5.0 Chrome/131.0.0.0 Safari/537.36', tabUrl = 'https://x.test/') {
   const ws = new WebSocket(`ws://127.0.0.1:${PORT}/ext`, { headers: { origin, 'user-agent': ua } });
   ws.onmessage = (ev) => {
     const m = JSON.parse(ev.data);
     if (!m.id) return;
+    seen.push(m);
+    if (m.cmd === 'open') return ws.send(JSON.stringify({ id: m.id, ok: true, result: { tab: 9, url: m.args.url, title: 'T', elements: [], text: '' } }));
     const result = m.cmd === 'tabs' ? [{ tab: 7, url: tabUrl, title: 'X', active: true, maus: true }] : { echo: m.args };
     ws.send(JSON.stringify({ id: m.id, ok: true, result }));
   };
   return new Promise((res, rej) => { ws.onopen = () => res(ws); ws.onerror = () => rej(new Error('recusado')); setTimeout(() => rej(new Error('timeout ws')), 4000); });
 }
 
-function mcp() {
-  const p = spawn(process.execPath, ['bridge/mcp.js'], { env: process.env, stdio: ['pipe', 'pipe', 'inherit'] });
+function mcp(extraArgs = [], extraEnv = {}) {
+  const env = { ...process.env };
+  for (const k of Object.keys(env)) if (k.startsWith('OMB_')) delete env[k];
+  Object.assign(env, extraEnv);
+  const p = spawn(process.execPath, ['bridge/mcp.js', ...extraArgs], { env, stdio: ['pipe', 'pipe', 'inherit'] });
   let buf = ''; const waiters = new Map();
   p.stdout.on('data', (c) => { buf += c; let i; while ((i = buf.indexOf('\n')) >= 0) { const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1); waiters.get(m.id)?.(m); } });
   let n = 0;
@@ -62,6 +70,31 @@ test('duas conversas usam a mesma extensão e a página da web é barrada', asyn
   await assert.rejects(fakeExtension('chrome-extension://dddddddddddddddddddddddddddddddd', 'Mozilla/5.0 Edg/131.0.0.0'));
   const cfg = JSON.parse(fs.readFileSync(path.join(DIR, 'config.json'), 'utf8'));
   assert.deepEqual(cfg.extensionIds, { chrome: ID, edge: EDGE });
+  // cada bot leva o próprio nome: --name, o nome do app ao conectar, ou o app Maus
+  const c = mcp(['--name', 'Meu Bot']); const d = mcp(); const e = mcp([], { OMB_DATA_DIR: '/tmp/x' });
+  t.after(() => { c.p.kill(); d.p.kill(); e.p.kill(); });
+  await c.req('initialize', { clientInfo: { name: 'claude-code' } });
+  await d.req('initialize', { clientInfo: { name: 'cursor-vscode' } });
+  await e.req('initialize', { clientInfo: { name: 'claude-code' } });
+  await c.req('tools/call', { name: 'chrome_open', arguments: { url: 'https://a.test/' } });
+  await d.req('tools/call', { name: 'chrome_open', arguments: { url: 'https://b.test/' } });
+  await e.req('tools/call', { name: 'chrome_open', arguments: { url: 'https://c.test/', browser: 'edge' } });
+  const opens = seen.filter((m) => m.cmd === 'open').map((m) => [m.agent, m.args.url]);
+  assert.deepEqual(opens, [['Meu Bot', 'https://a.test/'], ['Cursor', 'https://b.test/'], ['Maus', 'https://c.test/']]);
+  // registro de atividade: quem, onde e o quê, sem texto digitado
+  await c.req('tools/call', { name: 'chrome_type', arguments: { tab: 9, ref: 'e1', text: 'segredo123' } });
+  const log = fs.readFileSync(path.join(DIR, 'activity.log'), 'utf8');
+  const lines = log.trim().split('\n').map((l) => JSON.parse(l));
+  assert.ok(lines.some((l) => l.agent === 'Maus' && l.browser === 'edge' && l.url === 'https://c.test/'));
+  assert.ok(lines.some((l) => l.agent === 'Meu Bot' && l.cmd === 'type' && l.tab === 9));
+  assert.doesNotMatch(log, /segredo123/);
+  assert.equal((fs.statSync(path.join(DIR, 'activity.log')).mode & 0o777), 0o600);
+  // linha de comando, para bots sem MCP (Muse, OpenBot, bots do Orca…)
+  const out = await run('open', 'https://cli.test/', '--name', 'Orca bot', '--browser', 'edge');
+  assert.match(out, /Aba 9: "T" em https:\/\/cli\.test\//);
+  assert.deepEqual(seen.at(-1).agent, 'Orca bot');
+  const tabsOut = await run('tabs');
+  assert.match(tabsOut, /7 \[Maus\] \* X/);
   edge.close();
   ext.close();
 });

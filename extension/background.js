@@ -1,7 +1,8 @@
 import { snapshot, act, scroll, locate, hasText } from './page.js';
 
 const PORT = 47823;
-const GROUP_TITLE = 'Maus';
+const DEFAULT_AGENT = 'Maus';
+const COLORS = ['blue', 'green', 'orange', 'cyan', 'pink', 'red', 'yellow', 'grey'];
 let ws = null;
 
 function connect() {
@@ -14,7 +15,7 @@ function connect() {
     let msg; try { msg = JSON.parse(ev.data); } catch { return; }
     if (msg.type === 'ping') return ws.send(JSON.stringify({ type: 'pong' }));
     if (!msg.id) return;
-    try { reply(msg.id, { ok: true, result: await handle(msg.cmd, msg.args || {}) }); }
+    try { reply(msg.id, { ok: true, result: await handle(msg.cmd, msg.args || {}, cleanAgent(msg.agent)) }); }
     catch (e) { reply(msg.id, { ok: false, error: String(e && e.message || e) }); }
   };
 }
@@ -25,11 +26,35 @@ function setBadge(on) {
   chrome.storage.session.set({ connected: on });
 }
 
-async function mausGroup(windowId) {
-  const groups = await chrome.tabGroups.query({ title: GROUP_TITLE, windowId });
+// Cada bot tem o seu grupo de abas, com o nome dele. Só ele mexe nas abas do grupo dele.
+function cleanAgent(a) { const n = String(a || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, 24); return n || DEFAULT_AGENT; }
+function colorOf(agent) {
+  if (agent === DEFAULT_AGENT) return 'purple';
+  let h = 0; for (const c of agent) h = (h * 31 + c.codePointAt(0)) >>> 0;
+  return COLORS[h % COLORS.length];
+}
+async function knownAgents() { return (await chrome.storage.local.get('agents')).agents || [DEFAULT_AGENT]; }
+async function remember(agent) { const list = await knownAgents(); if (!list.includes(agent)) await chrome.storage.local.set({ agents: [...list, agent] }); }
+async function agentGroup(windowId, agent) {
+  const groups = await chrome.tabGroups.query({ title: agent, windowId });
   return groups[0] && groups[0].id;
 }
-async function tabInfo(t) { return { tab: t.id, url: t.url, title: t.title, active: t.active, maus: t.groupId !== -1 && t.groupId === await mausGroup(t.windowId) }; }
+async function ownerOf(t, titles) {
+  if (t.groupId === -1) return null;
+  const title = titles ? titles.get(t.groupId) : (await chrome.tabGroups.get(t.groupId).catch(() => ({}))).title;
+  return (await knownAgents()).includes(title) ? title : null;
+}
+async function tabInfo(t, agent, titles) {
+  const owner = await ownerOf(t, titles);
+  return { tab: t.id, url: t.url, title: t.title, active: t.active, owner, mine: owner === agent, maus: owner === DEFAULT_AGENT };
+}
+// Ler (retrato, print) pode em qualquer aba; mexer, só nas suas ou nas da própria pessoa (fora de grupo de bot).
+const READ_ONLY = new Set(['snapshot', 'screenshot', 'wait']);
+async function guard(cmd, a, agent) {
+  if (!a.tab || READ_ONLY.has(cmd)) return;
+  const owner = await ownerOf(await chrome.tabs.get(a.tab));
+  if (owner && owner !== agent) throw new Error(`A aba ${a.tab} é do ${owner}: só ele mexe nela. Abra uma aba sua com chrome_open.`);
+}
 async function waitLoad(tabId, ms = 15000) {
   const end = Date.now() + ms;
   while (Date.now() < end) {
@@ -96,12 +121,14 @@ chrome.tabs.onActivated.addListener(async ({ tabId }) => {
 chrome.tabs.onRemoved.addListener((id) => restoreTo.delete(id));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function handle(cmd, a) {
+async function handle(cmd, a, agent) {
+  await guard(cmd, a, agent);
   if (a.tab) touch(a.tab);
   switch (cmd) {
     case 'tabs': {
-      const tabs = await chrome.tabs.query({});
-      return Promise.all(tabs.map(tabInfo));
+      const [tabs, groups] = await Promise.all([chrome.tabs.query({}), chrome.tabGroups.query({})]);
+      const titles = new Map(groups.map((g) => [g.id, g.title]));
+      return Promise.all(tabs.map((t) => tabInfo(t, agent, titles)));
     }
     case 'open': {
       let tab;
@@ -111,9 +138,10 @@ async function handle(cmd, a) {
         const [prev] = await chrome.tabs.query({ active: true, windowId: win ? win.id : chrome.windows.WINDOW_ID_CURRENT });
         tab = await chrome.tabs.create({ url: a.url, active: false, windowId: win ? win.id : undefined });
         keepBack(tab.id, prev && prev.id);
-        const g = await mausGroup(tab.windowId);
+        await remember(agent);
+        const g = await agentGroup(tab.windowId, agent);
         if (g) await chrome.tabs.group({ groupId: g, tabIds: [tab.id] });
-        else { const id = await chrome.tabs.group({ tabIds: [tab.id] }); await chrome.tabGroups.update(id, { title: GROUP_TITLE, color: 'purple' }); }
+        else { const id = await chrome.tabs.group({ tabIds: [tab.id] }); await chrome.tabGroups.update(id, { title: agent, color: colorOf(agent) }); }
       }
       await sleep(300);
       const now = await chrome.tabs.get(tab.id);

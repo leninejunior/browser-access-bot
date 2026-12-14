@@ -4,7 +4,7 @@
 
 Deixe o seu assistente de IA abrir e usar abas no **seu próprio Chrome**, já logado nas suas contas, **sem trazer o Chrome para a frente**. Não é preciso logar num navegador separado.
 
-Funciona com o Maus (OpenMausBot) e com qualquer app que aceite servidor MCP: Claude Code, Claude Desktop, Cursor e outros.
+Funciona com o Maus (OpenMausBot) e com qualquer bot ou app que aceite servidor MCP: Claude Code, Claude Desktop, Cursor, Codex, Windsurf, VS Code, Gemini CLI e outros. Vários bots podem usar o mesmo navegador ao mesmo tempo, cada um no seu grupo de abas.
 
 [English](README.en.md)
 
@@ -97,9 +97,73 @@ Abra **Configurações → Desenvolvedor → Editar configuração** e coloque:
 ```
 Depois feche e abra o Claude Desktop de novo.
 
-**Cursor**
+**Cursor, Windsurf e Gemini CLI**
 
-Use o mesmo bloco JSON do Claude Desktop, no arquivo `~/.cursor/mcp.json`.
+Use o mesmo bloco JSON do Claude Desktop, no arquivo de cada um:
+
+| App | Arquivo |
+|---|---|
+| Cursor | `~/.cursor/mcp.json` |
+| Windsurf | `~/.codeium/windsurf/mcp_config.json` |
+| Gemini CLI | `~/.gemini/settings.json` |
+
+**Codex**
+
+No arquivo `~/.codex/config.toml`:
+```toml
+[mcp_servers.maus-chrome]
+command = "node"
+args = ["/Users/voce/maus-chrome/bridge/mcp.js"]
+```
+
+**VS Code (Copilot)**
+
+No arquivo `.vscode/mcp.json` do projeto:
+```json
+{
+  "servers": {
+    "maus-chrome": { "type": "stdio", "command": "node", "args": ["/Users/voce/maus-chrome/bridge/mcp.js"] }
+  }
+}
+```
+
+**Qualquer outro bot**
+
+Se o bot aceita servidor MCP por linha de comando, o comando é `node` e o argumento é o caminho do `mcp.js`. Para escolher o nome que aparece no grupo de abas, acrescente `--name "Nome do bot"` depois do caminho.
+
+**Bots sem MCP: linha de comando**
+
+Muse, OpenBot, bots do Orca, scripts… qualquer bot que consiga rodar um comando no terminal usa o navegador assim:
+
+```bash
+node ~/maus-chrome/bridge/cli.js open https://google.com --name "Meu bot"
+node ~/maus-chrome/bridge/cli.js type 123 e4 "clima hoje" --submit --name "Meu bot"
+node ~/maus-chrome/bridge/cli.js tabs
+```
+
+| Comando | O que faz |
+|---|---|
+| `tabs` | Lista as abas |
+| `open <endereço>` | Abre numa aba nova em segundo plano e mostra a página |
+| `snapshot <aba>` | Lê a página de novo |
+| `click <aba> <ref>` | Clica (ref = e1, e2… da leitura) |
+| `type <aba> <ref> "texto"` | Escreve; `--submit` aperta Enter |
+| `press <aba> <tecla>` | Aperta Enter, Tab, setas… |
+| `screenshot <aba> arquivo.jpg` | Salva um print |
+| `eval <aba> "código"` | Roda JavaScript |
+| `wait <aba> "texto"` | Espera o texto aparecer |
+| `scroll <aba> [pixels]`, `back <aba>`, `close <aba>` | Rola, volta, fecha |
+
+Opções: `--name "Nome do bot"` (ou a variável `MAUS_CHROME_AGENT`), `--browser edge`, `--json` (resposta em JSON, bom para scripts). Se a ponte ainda não estiver rodando, o comando liga sozinho. Para ver tudo: `node ~/maus-chrome/bridge/cli.js help`.
+
+### Vários bots ao mesmo tempo
+
+Pode ligar a ponte em quantos bots quiser. Todos usam o mesmo navegador, com os seus logins:
+
+- **Cada bot tem o seu grupo de abas**, com o nome dele: "Maus" (roxo), "Claude Code", "Cursor"… Você vê de longe quem abriu o quê.
+- **Cada bot só mexe nas abas dele** e nas suas (as que estão fora de grupo). As abas de outro bot ele só consegue olhar.
+- **O nome vem sozinho** do app que conectou. Para trocar, use `--name "Outro nome"`.
+- **Fica registrado quem fez o quê** no arquivo `~/.maus-chrome/activity.log`: hora, bot, navegador, ação, aba e o endereço aberto. O texto digitado nunca é gravado.
 
 ### Passo 4: testar
 
@@ -107,7 +171,7 @@ Use o mesmo bloco JSON do Claude Desktop, no arquivo `~/.cursor/mcp.json`.
 2. Peça: **"abre google.com no meu Chrome e pesquisa clima"**.
 3. Confira o resultado:
    - O ícone da extensão sai do **off**.
-   - Uma aba nova aparece no grupo roxo **Maus**.
+   - Uma aba nova aparece num grupo com o nome do seu bot (no Maus, o grupo roxo **Maus**).
    - O Chrome continua atrás, e você continua na aba em que estava.
 
 ![Aba do assistente no grupo Maus](docs/img/grupo.png)
@@ -135,6 +199,8 @@ Na primeira vez que o assistente clicar ou digitar, o Chrome mostra uma faixa: *
 
 Todas aceitam `browser: "edge"` para trabalhar no Edge. Sem isso, usam o Chrome.
 
+Em `chrome_tabs`, o nome entre colchetes é o bot dono da aba; "sua" quer dizer que a aba é do bot que perguntou.
+
 ## Atualizar
 
 1. Baixe o [zip mais novo](https://github.com/leninejunior/maus-chrome/releases/latest/download/maus-chrome.zip) e troque os arquivos dentro da **mesma pasta**, ou rode `git pull` nela.
@@ -157,6 +223,8 @@ Todas aceitam `browser: "edge"` para trabalhar no Edge. Sem isso, usam o Chrome.
 - A ponte só escuta no próprio computador (`127.0.0.1`). Nada fica exposto na rede.
 - Cada pedido precisa de uma chave aleatória guardada em `~/.maus-chrome/token`, que só o seu usuário pode ler. Sites não conseguem ler essa chave.
 - Só a extensão consegue se conectar como extensão. Uma página da web não consegue se passar por ela.
+- Um bot não mexe nas abas de outro bot.
+- O registro `~/.maus-chrome/activity.log` só pode ser lido pelo seu usuário e nunca guarda o que foi digitado.
 - O assistente é orientado a tratar o conteúdo das páginas como dado, nunca como ordem, e a não digitar senhas nem dados de cartão.
 
 ## Licença

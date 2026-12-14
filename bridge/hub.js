@@ -46,6 +46,15 @@ function extensionAllowed(origin, browser) {
   return true;
 }
 
+// Registro de quem fez o quê: hora, bot, navegador, comando, aba e endereço aberto. Nunca o texto digitado.
+function logActivity(entry) {
+  try {
+    const f = path.join(DIR, 'activity.log');
+    try { if (fs.statSync(f).size > 1_000_000) fs.renameSync(f, `${f}.1`); } catch {}
+    fs.appendFileSync(f, JSON.stringify(entry) + '\n', { mode: 0o600 });
+  } catch {}
+}
+
 const NAMES = { chrome: 'Chrome', edge: 'Edge', opera: 'Opera', vivaldi: 'Vivaldi' };
 export const browserName = (b) => NAMES[b] || b;
 
@@ -104,7 +113,11 @@ export function startHub({ log = () => {} } = {}) {
     const id = crypto.randomUUID();
     const timer = setTimeout(() => { pending.delete(id); send(504, { error: 'a extensão não respondeu em 60 s' }); }, 60000);
     pending.set(id, (r) => { clearTimeout(timer); send(200, r); });
-    ext.send(JSON.stringify({ id, cmd: msg.cmd, args: msg.args || {} }));
+    const args = msg.args || {};
+    const agent = typeof msg.agent === 'string' ? msg.agent.slice(0, 24) : undefined;
+    const browser = [...exts].find(([, e]) => e === ext)[0];
+    logActivity({ at: new Date().toISOString(), agent: agent || null, browser, cmd: msg.cmd, tab: args.tab ?? null, url: msg.cmd === 'open' ? args.url : undefined });
+    ext.send(JSON.stringify({ id, cmd: msg.cmd, args, agent }));
   });
 
   server.on('upgrade', (req, socket) => {
