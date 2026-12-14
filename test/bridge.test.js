@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'maus-chrome-'));
+const DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'browser-access-bot-'));
 const PORT = 47900 + Math.floor(Math.random() * 50);
 const ID = 'abcdefghijklmnopabcdefghijklmnop';
 process.env.MAUS_CHROME_DIR = DIR;
@@ -43,7 +43,7 @@ test('duas conversas usam a mesma extensão e a página da web é barrada', asyn
   const a = mcp(); const b = mcp();
   t.after(() => { a.p.kill(); b.p.kill(); });
   const init = await a.req('initialize', { protocolVersion: '2025-06-18' });
-  assert.equal(init.result.serverInfo.name, 'maus-chrome');
+  assert.equal(init.result.serverInfo.name, 'browser-access-bot');
   await b.req('initialize', {});
   const ext = await fakeExtension();
   const list = await a.req('tools/list');

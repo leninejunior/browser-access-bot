@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
-  "name": "Maus no Chrome",
-  "version": "0.4.0",
-  "description": "Deixa o seu Maus abrir e usar abas no seu próprio Chrome, em segundo plano, com os seus logins.",
+  "name": "Browser Access Bot",
+  "version": "0.4.1",
+  "description": "Maus, Muse, OpenBot, Orca, Claude, Cursor, Codex e outros bots usando o seu Chrome ou Edge, em segundo plano, com seus logins.",
   "permissions": [
     "tabs",
     "tabGroups",
@@ -19,7 +19,7 @@
     "type": "module"
   },
   "action": {
-    "default_title": "Maus no Chrome",
+    "default_title": "Browser Access Bot",
     "default_popup": "popup.html"
   },
   "icons": {

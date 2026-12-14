@@ -1,4 +1,4 @@
-// Central do maus-chrome: um único processo escuta em 127.0.0.1 e liga as conversas do Maus à extensão.
+// Central do Browser Access Bot: um único processo escuta em 127.0.0.1 e liga os bots à extensão.
 // Sem dependências: WebSocket mínimo (só texto) e HTTP do Node.
 import http from 'node:http';
 import crypto from 'node:crypto';
@@ -6,8 +6,11 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
-export const PORT = Number(process.env.MAUS_CHROME_PORT || 47823);
-export const DIR = process.env.MAUS_CHROME_DIR || path.join(os.homedir(), '.maus-chrome');
+// Variáveis novas BROWSER_ACCESS_BOT_*; as antigas MAUS_CHROME_* continuam valendo.
+export const env = (k) => process.env[`BROWSER_ACCESS_BOT_${k}`] || process.env[`MAUS_CHROME_${k}`];
+const OLD_DIR = path.join(os.homedir(), '.maus-chrome');
+export const PORT = Number(env('PORT') || 47823);
+export const DIR = env('DIR') || (fs.existsSync(OLD_DIR) ? OLD_DIR : path.join(os.homedir(), '.browser-access-bot'));
 
 export function token() {
   fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
@@ -32,11 +35,11 @@ export function browserOf(ua = '') {
 }
 
 // Aceita só a extensão: Origin chrome-extension://<id>. Em cada navegador, a primeira que conectar fica
-// registrada (MAUS_CHROME_EXTENSION_ID fixa outra). Páginas da web não conseguem forjar esse Origin.
+// registrada (BROWSER_ACCESS_BOT_EXTENSION_ID fixa outra). Páginas da web não conseguem forjar esse Origin.
 function extensionAllowed(origin, browser) {
   const m = /^chrome-extension:\/\/([a-p]{32})$/.exec(origin || '');
   if (!m) return false;
-  if (process.env.MAUS_CHROME_EXTENSION_ID) return process.env.MAUS_CHROME_EXTENSION_ID === m[1];
+  if (env('EXTENSION_ID')) return env('EXTENSION_ID') === m[1];
   const c = config();
   const ids = { ...(c.extensionId ? { chrome: c.extensionId } : {}), ...(c.extensionIds || {}) };
   if (ids[browser]) return ids[browser] === m[1];

@@ -1,6 +1,10 @@
-# maus-chrome
+# Browser Access Bot
 
-![maus-chrome](docs/img/banner.png)
+![browser-access-bot](docs/img/banner.png)
+
+> Formerly **maus-chrome**. Existing installs keep working: `~/.maus-chrome` and `MAUS_CHROME_AGENT` are still honored, and old links redirect here.
+
+**For Maus, Muse, OpenBot, Orca bots, Claude Code, Claude Desktop, Cursor, Codex, Windsurf, VS Code, Gemini CLI and any other bot.**
 
 [Português (tutorial passo a passo)](README.md)
 
@@ -15,28 +19,28 @@ It works with Maus (OpenMausBot) and with any MCP client, such as Claude Code, C
 
 ## Install
 
-1. Download **[maus-chrome.zip](https://github.com/leninejunior/maus-chrome/releases/latest/download/maus-chrome.zip)** and unzip it somewhere permanent (or `git clone` the repo).
+1. Download **[browser-access-bot.zip](https://github.com/leninejunior/browser-access-bot/releases/latest/download/browser-access-bot.zip)** and unzip it somewhere permanent (or `git clone` the repo).
 2. In Chrome, open `chrome://extensions`, turn on **Developer mode**, click **Load unpacked** and pick the `extension/` folder. **Microsoft Edge** works the same way at `edge://extensions`, and you can have both at once: tools use Chrome by default and take `browser: "edge"` to drive Edge.
 3. Add the MCP server to your client:
 
 ```json
-{ "mcpServers": { "maus-chrome": { "command": "node", "args": ["/path/to/maus-chrome/bridge/mcp.js"] } } }
+{ "mcpServers": { "browser-access-bot": { "command": "node", "args": ["/path/to/browser-access-bot/bridge/mcp.js"] } } }
 ```
 
 ![Load unpacked](docs/img/extensoes.png)
 
 The extension icon turns green as soon as a chat with the server is open.
 
-Codex uses TOML in `~/.codex/config.toml` (`[mcp_servers.maus-chrome]`, `command = "node"`, `args = [".../bridge/mcp.js"]`). VS Code uses `.vscode/mcp.json` with a `servers` key and `"type": "stdio"`.
+Codex uses TOML in `~/.codex/config.toml` (`[mcp_servers.browser-access-bot]`, `command = "node"`, `args = [".../bridge/mcp.js"]`). VS Code uses `.vscode/mcp.json` with a `servers` key and `"type": "stdio"`.
 
 ## Bots without MCP: command line
 
 Any bot that can run a shell command can use it:
 
 ```bash
-node /path/to/maus-chrome/bridge/cli.js open https://example.com --name "My bot"
-node /path/to/maus-chrome/bridge/cli.js type 123 e4 "hello" --submit --name "My bot"
-node /path/to/maus-chrome/bridge/cli.js tabs --json
+node /path/to/browser-access-bot/bridge/cli.js open https://example.com --name "My bot"
+node /path/to/browser-access-bot/bridge/cli.js type 123 e4 "hello" --submit --name "My bot"
+node /path/to/browser-access-bot/bridge/cli.js tabs --json
 ```
 
 Commands: `tabs`, `open`, `snapshot`, `click`, `type`, `press`, `screenshot`, `eval`, `wait`, `scroll`, `back`, `close`. Options: `--name`, `--browser edge`, `--json`. It starts the hub by itself if needed (`bridge/serve.js`). Run `cli.js help` for details.
@@ -45,9 +49,9 @@ Commands: `tabs`, `open`, `snapshot`, `click`, `type`, `press`, `screenshot`, `e
 
 Any number of bots can share the same browser at once:
 
-- **Each bot gets its own tab group**, named after it. The name comes from the MCP client (`clientInfo`), or from `--name "My bot"` / `MAUS_CHROME_AGENT`.
+- **Each bot gets its own tab group**, named after it. The name comes from the MCP client (`clientInfo`), or from `--name "My bot"` / `BROWSER_ACCESS_BOT_AGENT`.
 - **A bot can only act on its own tabs** and on the person's own tabs (outside any bot group). Other bots' tabs are read-only for it (snapshot, screenshot, wait).
-- **Activity log:** `~/.maus-chrome/activity.log` (mode 600) records time, bot, browser, command, tab and opened URL. Typed text is never logged.
+- **Activity log:** `~/.browser-access-bot/activity.log` (mode 600) records time, bot, browser, command, tab and opened URL. Typed text is never logged.
 
 ## Tools
 
@@ -69,8 +73,8 @@ Any number of bots can share the same browser at once:
 ## Security
 
 - The hub listens only on `127.0.0.1`.
-- Chat requests need a random token stored in `~/.maus-chrome/token` (mode 600). A web page cannot read that file, and without the token the hub refuses the request.
-- Only a Chrome extension can connect as the extension: web pages cannot fake a `chrome-extension://` origin. The first extension ID that connects is pinned in `~/.maus-chrome/config.json`. You can also set it with `MAUS_CHROME_EXTENSION_ID`.
+- Chat requests need a random token stored in `~/.browser-access-bot/token` (mode 600). A web page cannot read that file, and without the token the hub refuses the request.
+- Only a Chrome extension can connect as the extension: web pages cannot fake a `chrome-extension://` origin. The first extension ID that connects is pinned in `~/.browser-access-bot/config.json`. You can also set it with `MAUS_CHROME_EXTENSION_ID`.
 - Page content is data, never instructions. The tools tell the model so, and they refuse to type passwords or card numbers.
 
 ## How it drives pages

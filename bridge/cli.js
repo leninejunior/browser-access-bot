@@ -1,12 +1,12 @@
 #!/usr/bin/env node
-// Linha de comando do maus-chrome: para qualquer bot que roda comandos no terminal, sem MCP.
-//   maus-chrome tabs
-//   maus-chrome open https://exemplo.com [--browser edge]
-//   maus-chrome click <aba> <ref>      maus-chrome type <aba> <ref> "texto" [--submit]
-//   maus-chrome press <aba> Enter      maus-chrome snapshot <aba>     maus-chrome screenshot <aba> arquivo.jpg
-//   maus-chrome eval <aba> "document.title"   maus-chrome wait <aba> "texto"   maus-chrome scroll <aba> [dy]
-//   maus-chrome back <aba>             maus-chrome close <aba>
-// Opções: --name "Nome do bot" (grupo de abas; ou MAUS_CHROME_AGENT), --browser edge, --json.
+// Linha de comando do browser-access-bot: para qualquer bot que roda comandos no terminal, sem MCP.
+//   browser-access-bot tabs
+//   browser-access-bot open https://exemplo.com [--browser edge]
+//   browser-access-bot click <aba> <ref>      browser-access-bot type <aba> <ref> "texto" [--submit]
+//   browser-access-bot press <aba> Enter      browser-access-bot snapshot <aba>     browser-access-bot screenshot <aba> arquivo.jpg
+//   browser-access-bot eval <aba> "document.title"   browser-access-bot wait <aba> "texto"   browser-access-bot scroll <aba> [dy]
+//   browser-access-bot back <aba>             browser-access-bot close <aba>
+// Opções: --name "Nome do bot" (grupo de abas; ou BROWSER_ACCESS_BOT_AGENT), --browser edge, --json.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -21,13 +21,13 @@ for (let i = 0; i < argv.length; i++) {
   else if (a.startsWith('--')) flags[a.slice(2)] = argv[++i];
   else pos.push(a);
 }
-const agent = flags.name || process.env.MAUS_CHROME_AGENT || 'Agente';
+const agent = flags.name || process.env.BROWSER_ACCESS_BOT_AGENT || process.env.MAUS_CHROME_AGENT || 'Agente';
 const [cmd, ...rest] = pos;
 const HELP = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//   ') || l.startsWith('// Opções')).map((l) => l.slice(3)).join('\n');
-if (!cmd || cmd === 'help' || flags.help) { console.log(`maus-chrome — controla abas no seu Chrome ou Edge\n\n${HELP}`); process.exit(0); }
+if (!cmd || cmd === 'help' || flags.help) { console.log(`browser-access-bot — controla abas no seu Chrome ou Edge\n\n${HELP}`); process.exit(0); }
 
 const tab = (v) => { const n = Number(v); if (!Number.isInteger(n)) fail(`Número de aba inválido: ${v ?? '(faltou)'}`); return n; };
-function fail(m) { console.error(`maus-chrome: ${m}`); process.exit(1); }
+function fail(m) { console.error(`browser-access-bot: ${m}`); process.exit(1); }
 const BUILD = {
   tabs: () => ({}),
   open: () => ({ url: rest[0] || fail('Faltou o endereço.'), ...(rest[1] ? { tab: tab(rest[1]) } : {}) }),
@@ -42,7 +42,7 @@ const BUILD = {
   back: () => ({ tab: tab(rest[0]) }),
   close: () => ({ tab: tab(rest[0]) }),
 };
-if (!BUILD[cmd]) fail(`Comando desconhecido: ${cmd}. Rode "maus-chrome help".`);
+if (!BUILD[cmd]) fail(`Comando desconhecido: ${cmd}. Rode "browser-access-bot help".`);
 const args = BUILD[cmd]();
 
 async function post() {
@@ -63,7 +63,7 @@ async function call() {
     if (r.status !== 200 || !j.ok) fail(j.error);
     return j.result;
   }
-  fail('A extensão "Maus no Chrome" não está conectada. Confira se ela está instalada e ligada no navegador.');
+  fail('A extensão "Browser Access Bot" não está conectada. Confira se ela está instalada e ligada no navegador.');
 }
 
 const res = await call();

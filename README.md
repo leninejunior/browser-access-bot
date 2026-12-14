@@ -1,6 +1,10 @@
-# maus-chrome
+# Browser Access Bot
 
-![maus-chrome](docs/img/banner.png)
+![browser-access-bot](docs/img/banner.png)
+
+> Antes se chamava **maus-chrome** / **Maus no Chrome**. Quem já usava não precisa reinstalar: a pasta `~/.maus-chrome` e a variável `MAUS_CHROME_AGENT` continuam valendo, e os links antigos levam para cá.
+
+**Para Maus, Muse, OpenBot, bots do Orca, Claude Code, Claude Desktop, Cursor, Codex, Windsurf, VS Code, Gemini CLI e qualquer outro bot.**
 
 Deixe o seu assistente de IA abrir e usar abas no **seu próprio Chrome**, já logado nas suas contas, **sem trazer o Chrome para a frente**. Não é preciso logar num navegador separado.
 
@@ -23,13 +27,13 @@ Você precisa de:
 ### Passo 1: baixar o projeto
 
 **Opção A, sem terminal (mais fácil):**
-1. Baixe o arquivo pronto: **[maus-chrome.zip](https://github.com/leninejunior/maus-chrome/releases/latest/download/maus-chrome.zip)**
+1. Baixe o arquivo pronto: **[browser-access-bot.zip](https://github.com/leninejunior/browser-access-bot/releases/latest/download/browser-access-bot.zip)**
 2. Dê dois cliques no zip para descompactar.
-3. Mova a pasta `maus-chrome` para um lugar fixo, por exemplo `Documentos/maus-chrome`.
+3. Mova a pasta `browser-access-bot` para um lugar fixo, por exemplo `Documentos/browser-access-bot`.
 
 **Opção B, com terminal:**
 ```bash
-git clone https://github.com/leninejunior/maus-chrome.git ~/maus-chrome
+git clone https://github.com/leninejunior/browser-access-bot.git ~/browser-access-bot
 ```
 
 > ⚠️ **Não apague nem mova essa pasta depois.** O Chrome carrega a extensão direto dela.
@@ -39,12 +43,12 @@ git clone https://github.com/leninejunior/maus-chrome.git ~/maus-chrome
 1. Na barra de endereço do Chrome, digite `chrome://extensions` e aperte Enter.
 2. No canto superior direito, ligue o **Modo do desenvolvedor**.
 3. Clique em **Carregar sem compactação** (ou *Load unpacked*).
-4. Escolha a pasta **`extension`**, que fica dentro da pasta `maus-chrome`. Escolha a pasta `extension`, e não a `maus-chrome` inteira.
-5. O cartão **Maus no Chrome** vai aparecer.
+4. Escolha a pasta **`extension`**, que fica dentro da pasta `browser-access-bot`. Escolha a pasta `extension`, e não a `browser-access-bot` inteira.
+5. O cartão **Browser Access Bot** vai aparecer.
 
 ![Instalando a extensão em chrome://extensions](docs/img/extensoes.png)
 
-Para deixar o ícone à mão, clique no quebra-cabeça 🧩 da barra do Chrome e fixe o 📌 do **Maus no Chrome**.
+Para deixar o ícone à mão, clique no quebra-cabeça 🧩 da barra do Chrome e fixe o 📌 do **Browser Access Bot**.
 
 Enquanto nenhum app estiver conectado, o ícone mostra **off**. Isso é normal.
 
@@ -65,7 +69,7 @@ A ponte é o arquivo `bridge/mcp.js`. Você vai precisar do **caminho completo**
 Para descobrir os dois, rode no Terminal:
 ```bash
 which node                                 # ex.: /usr/local/bin/node
-echo ~/maus-chrome/bridge/mcp.js           # troque pelo lugar onde você salvou a pasta
+echo ~/browser-access-bot/bridge/mcp.js           # troque pelo lugar onde você salvou a pasta
 ```
 
 Depois siga só a parte do seu app:
@@ -73,16 +77,16 @@ Depois siga só a parte do seu app:
 **Maus (OpenMausBot)**
 1. Abra **Apps → Servidores MCP → Adicionar**.
 2. Preencha assim:
-   - Nome: `maus-chrome`
+   - Nome: `browser-access-bot`
    - Comando: o caminho do `node` (ex.: `/usr/local/bin/node`)
-   - Argumento: o caminho do `mcp.js` (ex.: `/Users/voce/maus-chrome/bridge/mcp.js`)
+   - Argumento: o caminho do `mcp.js` (ex.: `/Users/voce/browser-access-bot/bridge/mcp.js`)
 3. Salve. A ponte fica disponível para todos os seus bots. Para desligar em algum bot, vá nas configurações dele, em **Apps que pode usar**.
 
-Atalho: você também pode pedir ao seu Maus em texto, por exemplo: *"adiciona o servidor MCP maus-chrome com o comando /usr/local/bin/node e o argumento /Users/voce/maus-chrome/bridge/mcp.js"*.
+Atalho: você também pode pedir ao seu Maus em texto, por exemplo: *"adiciona o servidor MCP browser-access-bot com o comando /usr/local/bin/node e o argumento /Users/voce/browser-access-bot/bridge/mcp.js"*.
 
 **Claude Code**
 ```bash
-claude mcp add maus-chrome --scope user -- node ~/maus-chrome/bridge/mcp.js
+claude mcp add browser-access-bot --scope user -- node ~/browser-access-bot/bridge/mcp.js
 ```
 
 **Claude Desktop**
@@ -91,7 +95,7 @@ Abra **Configurações → Desenvolvedor → Editar configuração** e coloque:
 ```json
 {
   "mcpServers": {
-    "maus-chrome": { "command": "node", "args": ["/Users/voce/maus-chrome/bridge/mcp.js"] }
+    "browser-access-bot": { "command": "node", "args": ["/Users/voce/browser-access-bot/bridge/mcp.js"] }
   }
 }
 ```
@@ -111,9 +115,9 @@ Use o mesmo bloco JSON do Claude Desktop, no arquivo de cada um:
 
 No arquivo `~/.codex/config.toml`:
 ```toml
-[mcp_servers.maus-chrome]
+[mcp_servers.browser-access-bot]
 command = "node"
-args = ["/Users/voce/maus-chrome/bridge/mcp.js"]
+args = ["/Users/voce/browser-access-bot/bridge/mcp.js"]
 ```
 
 **VS Code (Copilot)**
@@ -122,7 +126,7 @@ No arquivo `.vscode/mcp.json` do projeto:
 ```json
 {
   "servers": {
-    "maus-chrome": { "type": "stdio", "command": "node", "args": ["/Users/voce/maus-chrome/bridge/mcp.js"] }
+    "browser-access-bot": { "type": "stdio", "command": "node", "args": ["/Users/voce/browser-access-bot/bridge/mcp.js"] }
   }
 }
 ```
@@ -136,9 +140,9 @@ Se o bot aceita servidor MCP por linha de comando, o comando é `node` e o argum
 Muse, OpenBot, bots do Orca, scripts… qualquer bot que consiga rodar um comando no terminal usa o navegador assim:
 
 ```bash
-node ~/maus-chrome/bridge/cli.js open https://google.com --name "Meu bot"
-node ~/maus-chrome/bridge/cli.js type 123 e4 "clima hoje" --submit --name "Meu bot"
-node ~/maus-chrome/bridge/cli.js tabs
+node ~/browser-access-bot/bridge/cli.js open https://google.com --name "Meu bot"
+node ~/browser-access-bot/bridge/cli.js type 123 e4 "clima hoje" --submit --name "Meu bot"
+node ~/browser-access-bot/bridge/cli.js tabs
 ```
 
 | Comando | O que faz |
@@ -154,7 +158,7 @@ node ~/maus-chrome/bridge/cli.js tabs
 | `wait <aba> "texto"` | Espera o texto aparecer |
 | `scroll <aba> [pixels]`, `back <aba>`, `close <aba>` | Rola, volta, fecha |
 
-Opções: `--name "Nome do bot"` (ou a variável `MAUS_CHROME_AGENT`), `--browser edge`, `--json` (resposta em JSON, bom para scripts). Se a ponte ainda não estiver rodando, o comando liga sozinho. Para ver tudo: `node ~/maus-chrome/bridge/cli.js help`.
+Opções: `--name "Nome do bot"` (ou a variável `BROWSER_ACCESS_BOT_AGENT`), `--browser edge`, `--json` (resposta em JSON, bom para scripts). Se a ponte ainda não estiver rodando, o comando liga sozinho. Para ver tudo: `node ~/browser-access-bot/bridge/cli.js help`.
 
 ### Vários bots ao mesmo tempo
 
@@ -163,7 +167,7 @@ Pode ligar a ponte em quantos bots quiser. Todos usam o mesmo navegador, com os 
 - **Cada bot tem o seu grupo de abas**, com o nome dele: "Maus" (roxo), "Claude Code", "Cursor"… Você vê de longe quem abriu o quê.
 - **Cada bot só mexe nas abas dele** e nas suas (as que estão fora de grupo). As abas de outro bot ele só consegue olhar.
 - **O nome vem sozinho** do app que conectou. Para trocar, use `--name "Outro nome"`.
-- **Fica registrado quem fez o quê** no arquivo `~/.maus-chrome/activity.log`: hora, bot, navegador, ação, aba e o endereço aberto. O texto digitado nunca é gravado.
+- **Fica registrado quem fez o quê** no arquivo `~/.browser-access-bot/activity.log`: hora, bot, navegador, ação, aba e o endereço aberto. O texto digitado nunca é gravado.
 
 ### Passo 4: testar
 
@@ -176,7 +180,7 @@ Pode ligar a ponte em quantos bots quiser. Todos usam o mesmo navegador, com os 
 
 ![Aba do assistente no grupo Maus](docs/img/grupo.png)
 
-Na primeira vez que o assistente clicar ou digitar, o Chrome mostra uma faixa: **"Maus no Chrome começou a depurar este navegador"**. É o aviso padrão do Chrome quando uma extensão controla páginas de verdade, igual ao de outras extensões de IA. Pode deixar aberta. Se você clicar em **Cancelar**, a extensão para de controlar até a próxima ação.
+Na primeira vez que o assistente clicar ou digitar, o Chrome mostra uma faixa: **"Browser Access Bot começou a depurar este navegador"**. É o aviso padrão do Chrome quando uma extensão controla páginas de verdade, igual ao de outras extensões de IA. Pode deixar aberta. Se você clicar em **Cancelar**, a extensão para de controlar até a próxima ação.
 
 ---
 
@@ -203,8 +207,8 @@ Em `chrome_tabs`, o nome entre colchetes é o bot dono da aba; "sua" quer dizer 
 
 ## Atualizar
 
-1. Baixe o [zip mais novo](https://github.com/leninejunior/maus-chrome/releases/latest/download/maus-chrome.zip) e troque os arquivos dentro da **mesma pasta**, ou rode `git pull` nela.
-2. Em `chrome://extensions`, clique em ↻ no cartão **Maus no Chrome**.
+1. Baixe o [zip mais novo](https://github.com/leninejunior/browser-access-bot/releases/latest/download/browser-access-bot.zip) e troque os arquivos dentro da **mesma pasta**, ou rode `git pull` nela.
+2. Em `chrome://extensions`, clique em ↻ no cartão **Browser Access Bot**.
 3. Reinicie o app, ou só abra uma conversa nova.
 
 ## Se algo não funcionar
@@ -212,19 +216,19 @@ Em `chrome_tabs`, o nome entre colchetes é o bot dono da aba; "sua" quer dizer 
 | Sintoma | O que fazer |
 |---|---|
 | Ícone continua **off** | A ponte não está rodando. Confira os caminhos do passo 3 e abra uma conversa nova no app. |
-| "A extensão não está conectada" | Em `chrome://extensions`, confira se o **Maus no Chrome** está ligado e clique em ↻. |
+| "A extensão não está conectada" | Em `chrome://extensions`, confira se o **Browser Access Bot** está ligado e clique em ↻. |
 | Erro de `node` no app | Use o caminho completo do Node (`which node`), não só `node`. |
-| Trocou a extensão de pasta ou reinstalou e não conecta mais | Apague o arquivo `~/.maus-chrome/config.json` e abra uma conversa nova. Por segurança, a ponte só aceita a primeira extensão que se conectou. |
+| Trocou a extensão de pasta ou reinstalou e não conecta mais | Apague o arquivo `~/.browser-access-bot/config.json` e abra uma conversa nova. Por segurança, a ponte só aceita a primeira extensão que se conectou. |
 | Um site não aceita o clique | Peça para o assistente usar `chrome_press` com Enter, ou tentar de novo depois de ler a página. |
 | Páginas `chrome://` e a Chrome Web Store | O Chrome não deixa nenhuma extensão controlar essas páginas. |
 
 ## Segurança
 
 - A ponte só escuta no próprio computador (`127.0.0.1`). Nada fica exposto na rede.
-- Cada pedido precisa de uma chave aleatória guardada em `~/.maus-chrome/token`, que só o seu usuário pode ler. Sites não conseguem ler essa chave.
+- Cada pedido precisa de uma chave aleatória guardada em `~/.browser-access-bot/token`, que só o seu usuário pode ler. Sites não conseguem ler essa chave.
 - Só a extensão consegue se conectar como extensão. Uma página da web não consegue se passar por ela.
 - Um bot não mexe nas abas de outro bot.
-- O registro `~/.maus-chrome/activity.log` só pode ser lido pelo seu usuário e nunca guarda o que foi digitado.
+- O registro `~/.browser-access-bot/activity.log` só pode ser lido pelo seu usuário e nunca guarda o que foi digitado.
 - O assistente é orientado a tratar o conteúdo das páginas como dado, nunca como ordem, e a não digitar senhas nem dados de cartão.
 
 ## Licença
