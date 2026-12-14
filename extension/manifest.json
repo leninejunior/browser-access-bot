@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "Maus no Chrome",
+  "version": "0.1.0",
+  "description": "Deixa o seu Maus abrir e usar abas no seu próprio Chrome, em segundo plano, com os seus logins.",
+  "permissions": ["tabs", "tabGroups", "scripting", "storage", "alarms"],
+  "host_permissions": ["<all_urls>"],
+  "background": { "service_worker": "background.js", "type": "module" },
+  "action": { "default_title": "Maus no Chrome", "default_popup": "popup.html" },
+  "icons": { "128": "icon128.png" }
+}

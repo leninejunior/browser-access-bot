@@ -1,0 +1,11 @@
+{
+  "name": "maus-chrome",
+  "version": "0.1.0",
+  "description": "Let your Maus (or any MCP client) open and use tabs in your own Chrome, in the background, with your own logins.",
+  "type": "module",
+  "bin": { "maus-chrome": "bridge/mcp.js" },
+  "files": ["bridge", "extension"],
+  "scripts": { "test": "node --test test/*.test.js" },
+  "engines": { "node": ">=20" },
+  "license": "MIT"
+}
