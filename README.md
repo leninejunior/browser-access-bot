@@ -1,5 +1,7 @@
 # maus-chrome
 
+[Português (tutorial passo a passo)](README.pt-BR.md)
+
 Let your AI assistant open and use tabs in **your own Chrome**, already signed in to your accounts, **without bringing Chrome to the front** and without a second browser to log into.
 
 It has two small parts and no dependencies:

@@ -1,0 +1,142 @@
+# maus-chrome
+
+Deixe o seu assistente de IA abrir e usar abas no **seu próprio Chrome**, já logado nas suas contas, **sem trazer o Chrome para a frente**. Não é preciso logar num navegador separado.
+
+Funciona com o Maus (OpenMausBot) e com qualquer app que aceite servidor MCP: Claude Code, Claude Desktop, Cursor e outros.
+
+[English](README.md)
+
+---
+
+## Tutorial de instalação (manual, uns 5 minutos)
+
+### Antes de começar
+
+Você precisa de:
+- **Google Chrome** (ou outro navegador baseado no Chrome: Edge, Brave, Arc).
+- **Node.js 20 ou mais novo.** Para conferir, abra o Terminal e rode `node -v`. Se não tiver, baixe a versão LTS em https://nodejs.org.
+
+### Passo 1: baixar o projeto
+
+**Opção A, sem terminal:**
+1. Abra https://github.com/leninejunior/maus-chrome
+2. Clique no botão verde **Code** e depois em **Download ZIP**.
+3. Descompacte o arquivo e mova a pasta para um lugar fixo, por exemplo `Documentos/maus-chrome`.
+
+**Opção B, com terminal:**
+```bash
+git clone https://github.com/leninejunior/maus-chrome.git ~/maus-chrome
+```
+
+> ⚠️ **Não apague nem mova essa pasta depois.** O Chrome carrega a extensão direto dela.
+
+### Passo 2: instalar a extensão no Chrome
+
+1. Na barra de endereço do Chrome, digite `chrome://extensions` e aperte Enter.
+2. No canto superior direito, ligue o **Modo do desenvolvedor**.
+3. Clique em **Carregar sem compactação** (ou *Load unpacked*).
+4. Escolha a pasta **`extension`**, que fica dentro da pasta `maus-chrome`. Escolha a pasta `extension`, e não a `maus-chrome` inteira.
+5. O cartão **Maus no Chrome** vai aparecer. Para deixar o ícone à mão, clique no quebra-cabeça 🧩 da barra do Chrome e fixe o 📌 do **Maus no Chrome**.
+
+Enquanto nenhum app estiver conectado, o ícone mostra **off**. Isso é normal.
+
+### Passo 3: ligar a ponte no seu app
+
+A ponte é o arquivo `bridge/mcp.js`. Você vai precisar do **caminho completo** dele e do caminho do Node.
+
+Para descobrir os dois, rode no Terminal:
+```bash
+which node                                 # ex.: /usr/local/bin/node
+echo ~/maus-chrome/bridge/mcp.js           # troque pelo lugar onde você salvou a pasta
+```
+
+Depois siga só a parte do seu app:
+
+**Maus (OpenMausBot)**
+1. Abra **Apps → Servidores MCP → Adicionar**.
+2. Preencha assim:
+   - Nome: `maus-chrome`
+   - Comando: o caminho do `node` (ex.: `/usr/local/bin/node`)
+   - Argumento: o caminho do `mcp.js` (ex.: `/Users/voce/maus-chrome/bridge/mcp.js`)
+3. Salve. A ponte fica disponível para todos os seus bots. Para desligar em algum bot, vá nas configurações dele, em **Apps que pode usar**.
+
+Atalho: você também pode pedir ao seu Maus em texto, por exemplo: *"adiciona o servidor MCP maus-chrome com o comando /usr/local/bin/node e o argumento /Users/voce/maus-chrome/bridge/mcp.js"*.
+
+**Claude Code**
+```bash
+claude mcp add maus-chrome --scope user -- node ~/maus-chrome/bridge/mcp.js
+```
+
+**Claude Desktop**
+
+Abra **Configurações → Desenvolvedor → Editar configuração** e coloque:
+```json
+{
+  "mcpServers": {
+    "maus-chrome": { "command": "node", "args": ["/Users/voce/maus-chrome/bridge/mcp.js"] }
+  }
+}
+```
+Depois feche e abra o Claude Desktop de novo.
+
+**Cursor**
+
+Use o mesmo bloco JSON do Claude Desktop, no arquivo `~/.cursor/mcp.json`.
+
+### Passo 4: testar
+
+1. Abra uma conversa nova no seu app.
+2. Peça: **"abre google.com no meu Chrome e pesquisa clima"**.
+3. Confira o resultado:
+   - O ícone da extensão sai do **off**.
+   - Uma aba nova aparece no grupo roxo **Maus**.
+   - O Chrome continua atrás, e você continua na aba em que estava.
+
+Na primeira vez que o assistente clicar ou digitar, o Chrome mostra uma faixa: **"Maus no Chrome começou a depurar este navegador"**. É o aviso padrão do Chrome quando uma extensão controla páginas de verdade, igual ao de outras extensões de IA. Pode deixar aberta. Se você clicar em **Cancelar**, a extensão para de controlar até a próxima ação.
+
+---
+
+## O que o assistente consegue fazer
+
+| Ferramenta | O que faz |
+|---|---|
+| `chrome_tabs` | Lista as abas abertas |
+| `chrome_open` | Abre um endereço numa aba nova em segundo plano e devolve o retrato da página |
+| `chrome_snapshot` | Lê de novo a página |
+| `chrome_click` | Clica num botão ou link |
+| `chrome_type` | Escreve num campo; com `submit`, aperta Enter |
+| `chrome_press` | Aperta uma tecla de verdade: Enter, Tab, setas… |
+| `chrome_screenshot` | Tira print da aba, mesmo em segundo plano |
+| `chrome_eval` | Roda JavaScript na página |
+| `chrome_wait` | Espera um texto aparecer |
+| `chrome_scroll` | Rola a página |
+| `chrome_back` | Volta uma página |
+| `chrome_close` | Fecha uma aba |
+
+## Atualizar
+
+1. Baixe de novo, com o ZIP ou com `git pull` na pasta.
+2. Em `chrome://extensions`, clique em ↻ no cartão **Maus no Chrome**.
+3. Reinicie o app, ou só abra uma conversa nova.
+
+## Se algo não funcionar
+
+| Sintoma | O que fazer |
+|---|---|
+| Ícone continua **off** | A ponte não está rodando. Confira os caminhos do passo 3 e abra uma conversa nova no app. |
+| "A extensão não está conectada" | Em `chrome://extensions`, confira se o **Maus no Chrome** está ligado e clique em ↻. |
+| Erro de `node` no app | Use o caminho completo do Node (`which node`), não só `node`. |
+| Trocou a extensão de pasta ou reinstalou e não conecta mais | Apague o arquivo `~/.maus-chrome/config.json` e abra uma conversa nova. Por segurança, a ponte só aceita a primeira extensão que se conectou. |
+| Um site não aceita o clique | Peça para o assistente usar `chrome_press` com Enter, ou tentar de novo depois de ler a página. |
+| Páginas `chrome://` e a Chrome Web Store | O Chrome não deixa nenhuma extensão controlar essas páginas. |
+
+## Segurança
+
+- A ponte só escuta no próprio computador (`127.0.0.1`). Nada fica exposto na rede.
+- Cada pedido precisa de uma chave aleatória guardada em `~/.maus-chrome/token`, que só o seu usuário pode ler. Sites não conseguem ler essa chave.
+- Só a extensão consegue se conectar como extensão. Uma página da web não consegue se passar por ela.
+- O assistente é orientado a tratar o conteúdo das páginas como dado, nunca como ordem, e a não digitar senhas nem dados de cartão.
+
+## Licença
+
+MIT. Pode usar, mudar e redistribuir à vontade.
