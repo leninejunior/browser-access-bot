@@ -6,6 +6,7 @@
 //   browser-access-bot press <aba> Enter      browser-access-bot snapshot <aba>     browser-access-bot screenshot <aba> arquivo.jpg
 //   browser-access-bot eval <aba> "document.title"   browser-access-bot wait <aba> "texto"   browser-access-bot scroll <aba> [dy]
 //   browser-access-bot back <aba>             browser-access-bot close <aba>
+//   browser-access-bot link "Nome" http://127.0.0.1:…   liga ao chat do painel um agente que recebe mensagens num endereço local
 // Opções: --name "Nome do bot" (grupo de abas; ou BROWSER_ACCESS_BOT_AGENT), --browser edge, --json.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -25,6 +26,19 @@ const agent = flags.name || process.env.BROWSER_ACCESS_BOT_AGENT || process.env.
 const [cmd, ...rest] = pos;
 const HELP = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//   ') || l.startsWith('// Opções')).map((l) => l.slice(3)).join('\n');
 if (!cmd || cmd === 'help' || flags.help) { console.log(`browser-access-bot — controla abas no seu Chrome ou Edge\n\n${HELP}`); process.exit(0); }
+
+if (cmd === 'link') {
+  const { createChat } = await import('./chat.js');
+  const { DIR } = await import('./hub.js');
+  const [name, url] = rest;
+  if (!name || !url) { console.error('Uso: browser-access-bot link "Nome" http://127.0.0.1:…'); process.exit(1); }
+  const chat = createChat({ dir: DIR });
+  const { agents } = await chat.handle('agents');
+  const old = agents.find((a) => a.name === name && a.kind === 'hook');
+  await chat.handle('save', { id: old?.id, kind: 'hook', name, url });
+  console.log(`${name} ligado ao chat do painel.`);
+  process.exit(0);
+}
 
 const tab = (v) => { const n = Number(v); if (!Number.isInteger(n)) fail(`Número de aba inválido: ${v ?? '(faltou)'}`); return n; };
 function fail(m) { console.error(`browser-access-bot: ${m}`); process.exit(1); }

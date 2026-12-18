@@ -14,13 +14,57 @@ function connect() {
   ws.onmessage = async (ev) => {
     let msg; try { msg = JSON.parse(ev.data); } catch { return; }
     if (msg.type === 'ping') return ws.send(JSON.stringify({ type: 'pong' }));
+    if (msg.type === 'chat') { const p = chatWait.get(msg.cid); chatWait.delete(msg.cid); if (p) p.postMessage(msg); return; }
+    if (msg.type === 'chat-event') { for (const p of panels) p.postMessage(msg); return; }
     if (!msg.id) return;
     try { reply(msg.id, { ok: true, result: await handle(msg.cmd, msg.args || {}, cleanAgent(msg.agent)) }); }
     catch (e) { reply(msg.id, { ok: false, error: String(e && e.message || e) }); }
   };
 }
 function reply(id, body) { if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ id, ...body })); }
+// Painel lateral: o chat com o agente. O painel fala com a extensão; a extensão leva até a central no Mac.
+const panels = new Set();
+const chatWait = new Map();
+chrome.runtime.onConnect.addListener((port) => {
+  if (port.name !== 'panel') return;
+  panels.add(port);
+  port.postMessage({ type: 'status', connected: !!(ws && ws.readyState === WebSocket.OPEN) });
+  port.onDisconnect.addListener(() => { panels.delete(port); for (const [k, p] of chatWait) if (p === port) chatWait.delete(k); });
+  port.onMessage.addListener(async (m) => {
+    if (m.op === 'page') {
+      try { port.postMessage({ type: 'chat', cid: m.cid, ok: true, result: await pageContext(m.params && m.params.tab) }); }
+      catch (e) { port.postMessage({ type: 'chat', cid: m.cid, ok: false, error: String(e.message || e) }); }
+      return;
+    }
+    if (!ws || ws.readyState !== WebSocket.OPEN) { connect(); for (let i = 0; i < 25 && !(ws && ws.readyState === WebSocket.OPEN); i++) await new Promise((r) => setTimeout(r, 200)); }
+    if (!ws || ws.readyState !== WebSocket.OPEN) { return port.postMessage({ type: 'chat', cid: m.cid, ok: false, error: 'A central no computador não está rodando. Abra uma conversa no seu agente ou rode "npx browser-access-bot-serve".' }); }
+    chatWait.set(m.cid, port);
+    ws.send(JSON.stringify({ type: 'chat', cid: m.cid, op: m.op, params: m.params || {} }));
+  });
+});
+// A aba que a pessoa está vendo: endereço, título e o texto que ela selecionou. Só quando ela pede.
+async function pageContext(tabId) {
+  const t = tabId ? await chrome.tabs.get(tabId).catch(() => null) : (await chrome.tabs.query({ active: true, lastFocusedWindow: true }))[0];
+  if (!t) throw new Error('Nenhuma aba aberta.');
+  let selection = '';
+  try { const [r] = await chrome.scripting.executeScript({ target: { tabId: t.id }, func: () => String(getSelection() || '').slice(0, 4000) }); selection = r && r.result || ''; } catch {}
+  return { tab: t.id, url: t.url, title: t.title, selection };
+}
+// Um painel por aba: o ícone abre o chat só na aba onde foi clicado; trocar de aba esconde,
+// voltar mostra de novo, e cada aba tem a sua conversa.
+chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
+chrome.sidePanel?.setOptions({ enabled: false }).catch(() => {});
+chrome.action.onClicked.addListener((tab) => {
+  if (!chrome.sidePanel || !tab.id) return;
+  chrome.sidePanel.setOptions({ tabId: tab.id, path: `sidepanel.html?tab=${tab.id}`, enabled: true });
+  chrome.sidePanel.open({ tabId: tab.id }).catch(() => {});
+});
+chrome.tabs.onRemoved.addListener((tabId) => {
+  if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify({ type: 'chat', cid: `closed-${tabId}`, op: 'tabClosed', params: { tab: tabId } }));
+});
+
 function setBadge(on) {
+  for (const p of panels) p.postMessage({ type: 'status', connected: on });
   chrome.action.setBadgeText({ text: on ? '' : 'off' });
   chrome.action.setBadgeBackgroundColor({ color: '#999' });
   chrome.storage.session.set({ connected: on });
@@ -178,6 +222,7 @@ async function handle(cmd, a, agent) {
     }
     case 'scroll': return run(a.tab, scroll, [a.dy || 600]);
     case 'back': await chrome.tabs.goBack(a.tab); return look(a.tab, a.maxText);
+    case 'reload': setTimeout(() => chrome.runtime.reload(), 200); return { reloading: true };
     case 'focus': restoreTo.delete(a.tab); await chrome.tabs.update(a.tab, { active: true }); return { focused: a.tab };
     case 'close': if (attached.has(a.tab)) await chrome.debugger.detach({ tabId: a.tab }).catch(() => {}); await chrome.tabs.remove(a.tab); return { closed: a.tab };
     default: throw new Error(`Comando desconhecido: ${cmd}`);

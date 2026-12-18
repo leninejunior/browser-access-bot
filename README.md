@@ -184,6 +184,33 @@ Na primeira vez que o assistente clicar ou digitar, o Chrome mostra uma faixa: *
 
 ---
 
+## Chat ao lado da página
+
+![Chat do agente ao lado da página](docs/img/painel.png)
+
+Clique no ícone da extensão e converse com o seu agente sem sair da página.
+
+- **Uma conversa por aba.** O painel abre só na aba em que você clicou. Cada aba guarda a sua conversa.
+- **O agente sabe onde você está.** Cada mensagem leva o endereço e o título da aba, e ele age nela.
+- **Pode escrever enquanto ele responde.** A mensagem entra na fila e vai em seguida.
+- **Você autoriza no próprio chat.** Quando o agente pede permissão, os botões aparecem na conversa.
+
+### Ligar o seu agente
+
+O painel precisa da ponte rodando. Ela liga junto com o seu app (passo 3) ou com `node ~/browser-access-bot/bridge/serve.js`.
+
+**Claude Code, Codex e Gemini CLI:** no painel, clique em **⚙**, depois em **+ Claude Code** (ou outro) e em **Salvar**. Ele usa o login que o agente já tem no seu computador. Na primeira vez pode demorar um pouco, porque o adaptador é baixado. Qualquer outro agente que fale o [Agent Client Protocol](https://agentclientprotocol.com) também entra: informe o comando que o abre.
+
+**Maus (OpenMausBot):** em **⚙ → + Maus**, informe o id do bot e a chave da Bot API dele. A conversa fica sincronizada: o que você escreve no painel aparece no app, e o que continua no app aparece no painel.
+
+**Agente que recebe mensagens num endereço local:**
+```bash
+node ~/browser-access-bot/bridge/cli.js link "Meu agente" http://127.0.0.1:PORTA/caminho
+```
+Cada mensagem chega nesse endereço como `{ conversa, mensagem, aba }`. O agente responde com a ferramenta `painel_responder`, usando o mesmo valor de `conversa`.
+
+---
+
 ## O que o assistente consegue fazer
 
 | Ferramenta | O que faz |
@@ -200,6 +227,7 @@ Na primeira vez que o assistente clicar ou digitar, o Chrome mostra uma faixa: *
 | `chrome_scroll` | Rola a página |
 | `chrome_back` | Volta uma página |
 | `chrome_close` | Fecha uma aba |
+| `painel_responder` | Responde no chat do painel (para agentes ligados com `link`) |
 
 Todas aceitam `browser: "edge"` para trabalhar no Edge. Sem isso, usam o Chrome.
 
@@ -219,6 +247,7 @@ Em `chrome_tabs`, o nome entre colchetes é o bot dono da aba; "sua" quer dizer 
 | "A extensão não está conectada" | Em `chrome://extensions`, confira se o **Browser Access Bot** está ligado e clique em ↻. |
 | Erro de `node` no app | Use o caminho completo do Node (`which node`), não só `node`. |
 | Trocou a extensão de pasta ou reinstalou e não conecta mais | Apague o arquivo `~/.browser-access-bot/config.json` e abra uma conversa nova. Por segurança, a ponte só aceita a primeira extensão que se conectou. |
+| O painel não abre ou não responde | Atualize a extensão em ↻ e clique de novo no ícone. Se a bolinha no topo do painel estiver cinza, a ponte não está rodando. |
 | Um site não aceita o clique | Peça para o assistente usar `chrome_press` com Enter, ou tentar de novo depois de ler a página. |
 | Páginas `chrome://` e a Chrome Web Store | O Chrome não deixa nenhuma extensão controlar essas páginas. |
 
@@ -228,6 +257,7 @@ Em `chrome_tabs`, o nome entre colchetes é o bot dono da aba; "sua" quer dizer 
 - Cada pedido precisa de uma chave aleatória guardada em `~/.browser-access-bot/token`, que só o seu usuário pode ler. Sites não conseguem ler essa chave.
 - Só a extensão consegue se conectar como extensão. Uma página da web não consegue se passar por ela.
 - Um bot não mexe nas abas de outro bot.
+- As conversas do painel e as chaves dos agentes ficam só no seu computador, em `~/.browser-access-bot`, em arquivos que só o seu usuário lê. A chave nunca vai para o navegador.
 - O registro `~/.browser-access-bot/activity.log` só pode ser lido pelo seu usuário e nunca guarda o que foi digitado.
 - O assistente é orientado a tratar o conteúdo das páginas como dado, nunca como ordem, e a não digitar senhas nem dados de cartão.
 

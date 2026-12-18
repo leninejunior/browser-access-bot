@@ -5,6 +5,7 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { createChat } from './chat.js';
 
 // Variáveis novas BROWSER_ACCESS_BOT_*; as antigas MAUS_CHROME_* continuam valendo.
 export const env = (k) => process.env[`BROWSER_ACCESS_BOT_${k}`] || process.env[`MAUS_CHROME_${k}`];
@@ -95,6 +96,7 @@ export function startHub({ log = () => {} } = {}) {
   const secret = token();
   const exts = new Map(); // navegador -> { socket, send, version }
   const pending = new Map();
+  const chat = createChat({ dir: DIR, log, emit: (ev) => { const s = JSON.stringify({ type: 'chat-event', event: ev }); for (const e of exts.values()) e.send(s); } });
   const pick = (b) => {
     if (b) return exts.get(b);
     return exts.get('chrome') || exts.values().next().value;
@@ -106,6 +108,11 @@ export function startHub({ log = () => {} } = {}) {
     if (req.method === 'GET' && req.url === '/status') {
       const browsers = [...exts].map(([b, e]) => ({ browser: b, version: e.version }));
       return send(200, { extension: browsers.length > 0, version: browsers[0]?.version || null, browsers });
+    }
+    if (req.method === 'POST' && req.url === '/reply') {
+      let b = ''; for await (const c of req) b += c;
+      let m; try { m = JSON.parse(b); } catch { return send(400, { error: 'JSON inválido' }); }
+      try { return send(200, await chat.handle('reply', m)); } catch (e) { return send(404, { error: e.message }); }
     }
     if (req.method !== 'POST' || req.url !== '/cmd') return send(404, { error: 'não existe' });
     let body = '';
@@ -141,12 +148,18 @@ export function startHub({ log = () => {} } = {}) {
     socket.on('data', (c) => parseFrames(state, c, (text) => {
       let m; try { m = JSON.parse(text); } catch { return; }
       if (m.type === 'hello') me.version = m.version;
+      if (m.type === 'chat' && m.cid) {
+        chat.handle(m.op, m.params).then((result) => me.send(JSON.stringify({ type: 'chat', cid: m.cid, ok: true, result })),
+          (e) => me.send(JSON.stringify({ type: 'chat', cid: m.cid, ok: false, error: String(e && e.message || e) })));
+        return;
+      }
       if (m.id && pending.has(m.id)) { const cb = pending.get(m.id); pending.delete(m.id); cb(m); }
     }, () => socket.end()));
     socket.on('close', gone);
     socket.on('error', gone);
   });
 
+  server.on('close', () => chat.stopAll());
   return new Promise((resolve, reject) => {
     server.once('error', reject);
     server.listen(PORT, '127.0.0.1', () => resolve(server));

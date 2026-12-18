@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Browser Access Bot</title>
+<link rel="stylesheet" href="sidepanel.css">
+</head>
+<body>
+<header>
+  <select id="agent" aria-label="Agente"></select>
+  <span id="dot" title="Central no computador"></span>
+  <button id="newChat" class="icon" title="Conversa nova">＋</button>
+  <button id="gear" class="icon" title="Agentes">⚙</button>
+</header>
+
+<main id="chat">
+  <div id="msgs" aria-live="polite"></div>
+  <div id="empty">Escolha um agente e escreva. A conversa é a mesma do app dele.</div>
+</main>
+
+<section id="settings" hidden>
+  <h2>Agentes</h2>
+  <ul id="list"></ul>
+  <h3 id="formTitle">Adicionar agente</h3>
+  <div id="presets"></div>
+  <form id="form">
+    <input type="hidden" name="id">
+    <label>Tipo
+      <select name="kind"><option value="maus">Maus (Bot API)</option><option value="acp">Agente ACP (Claude Code, Codex, Gemini…)</option></select>
+    </label>
+    <label>Nome <input name="name" maxlength="24" required></label>
+    <div class="maus">
+      <label>Endereço do Maus <input name="url" value="http://127.0.0.1:8800"></label>
+      <label>Id do bot <input name="botId" placeholder="fica no cartão da Bot API"></label>
+      <label>Chave da Bot API <input name="key" type="password" autocomplete="off" placeholder="cole aqui; ela fica só no seu computador"></label>
+    </div>
+    <div class="acp" hidden>
+      <label>Comando <input name="command" placeholder="npx -y @agentclientprotocol/claude-agent-acp"></label>
+      <label>Pasta de trabalho (opcional) <input name="cwd" placeholder="sua pasta pessoal"></label>
+    </div>
+    <p id="formErr" class="err"></p>
+    <div class="row"><button type="submit">Salvar</button><button type="button" id="cancelForm">Fechar</button></div>
+  </form>
+</section>
+
+<footer id="composer">
+  <div id="ctx" hidden><span id="ctxText"></span><button id="ctxX" class="icon" title="Tirar">×</button></div>
+  <textarea id="input" rows="2" placeholder="Escreva para o agente…"></textarea>
+  <div class="row">
+    <button id="attach" title="Mandar junto o endereço e o texto selecionado desta aba">📎 Esta aba</button>
+    <span class="grow"></span>
+    <button id="stop" hidden>Parar</button>
+    <button id="send">Enviar</button>
+  </div>
+</footer>
+<script src="sidepanel.js"></script>
+</body>
+</html>

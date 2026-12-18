@@ -98,3 +98,20 @@ test('duas conversas usam a mesma extensão e a página da web é barrada', asyn
   edge.close();
   ext.close();
 });
+
+test('a mensagem nova chega à extensão como chat-event, com o evento dentro', async (t) => {
+  const a = mcp(); t.after(() => a.p.kill());
+  await a.req('initialize', {});
+  const ws = await fakeExtension(); t.after(() => ws.close());
+  const got = [];
+  ws.addEventListener('message', (ev) => got.push(JSON.parse(ev.data)));
+  let n = 0;
+  const call = async (op, params) => { const cid = `t${++n}`; ws.send(JSON.stringify({ type: 'chat', cid, op, params })); for (let i = 0; i < 200; i++) { const m = got.find((x) => x.type === 'chat' && x.cid === cid); if (m) return m; await new Promise((r) => setTimeout(r, 25)); } throw new Error('sem resposta'); };
+  const saved = await call('save', { kind: 'acp', name: 'Falso', command: `"${process.execPath}" "${path.resolve('test/fixtures/fake-acp.js')}"` });
+  const id = `${saved.result.agents[0].id}@7`;
+  await call('send', { id, text: 'oi' });
+  const events = () => got.filter((m) => m.type === 'chat-event').map((m) => m.event);
+  for (let i = 0; i < 200 && !events().some((e) => e.type === 'busy' && !e.busy); i++) await new Promise((r) => setTimeout(r, 25));
+  assert.ok(events().some((e) => e.type === 'message' && e.agent === id && e.message.text === 'oi'));
+  assert.ok(events().some((e) => e.type === 'chunk' && e.agent === id));
+});

@@ -45,6 +45,18 @@ node /path/to/browser-access-bot/bridge/cli.js tabs --json
 
 Commands: `tabs`, `open`, `snapshot`, `click`, `type`, `press`, `screenshot`, `eval`, `wait`, `scroll`, `back`, `close`. Options: `--name`, `--browser edge`, `--json`. It starts the hub by itself if needed (`bridge/serve.js`). Run `cli.js help` for details.
 
+## Chat next to the page
+
+![Agent chat next to the page](docs/img/painel.png)
+
+Click the extension icon to chat with your agent beside the page. Each tab has its own panel and conversation, and every message tells the agent which tab you are on so it acts there. Messages sent while it is busy are queued, and permission requests show up as buttons.
+
+The hub must be running: it starts with your MCP client, or run `node bridge/serve.js`.
+
+- **Claude Code, Codex, Gemini CLI** or any [Agent Client Protocol](https://agentclientprotocol.com) agent: in the panel, click **⚙**, pick the agent and save. It uses the login the agent already has on your computer.
+- **Maus (OpenMausBot)**: **⚙ → + Maus**, then the bot id and its Bot API key. The conversation is mirrored both ways with the app.
+- **Any agent with a local HTTP address**: `node bridge/cli.js link "My agent" http://127.0.0.1:PORT/path`. It receives `{ conversa, mensagem, aba }` (conversation, message, tab) and answers with the `painel_responder` tool, passing the same `conversa`.
+
 ## Many bots, one browser
 
 Any number of bots can share the same browser at once:

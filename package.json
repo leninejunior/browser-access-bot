@@ -1,6 +1,6 @@
 {
   "name": "browser-access-bot",
-  "version": "0.4.1",
+  "version": "0.6.2",
   "description": "Maus, Muse, OpenBot, Orca, Claude, Cursor, Codex or any bot using your own Chrome or Edge, in the background, with your logins.",
   "type": "module",
   "bin": {
