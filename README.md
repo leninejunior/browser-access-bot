@@ -154,6 +154,8 @@ node ~/browser-access-bot/bridge/cli.js tabs
 | `type <aba> <ref> "texto"` | Escreve; `--submit` aperta Enter |
 | `press <aba> <tecla>` | Aperta Enter, Tab, setas… |
 | `screenshot <aba> arquivo.jpg` | Salva um print |
+| `errors <aba>` | Erros do console e chamadas de rede que falharam; `--clear` limpa depois de ler |
+| `check <aba> [endereço]` | Prova de tela: recarrega, junta os erros e salva um print (`--out tela.jpg`) |
 | `eval <aba> "código"` | Roda JavaScript |
 | `wait <aba> "texto"` | Espera o texto aparecer |
 | `scroll <aba> [pixels]`, `back <aba>`, `close <aba>` | Rola, volta, fecha |
@@ -222,6 +224,8 @@ Cada mensagem chega nesse endereço como `{ conversa, mensagem, aba }`. O agente
 | `chrome_type` | Escreve num campo; com `submit`, aperta Enter |
 | `chrome_press` | Aperta uma tecla de verdade: Enter, Tab, setas… |
 | `chrome_screenshot` | Tira print da aba, mesmo em segundo plano |
+| `chrome_errors` | Lê os erros da aba, como no DevTools: console, exceções e chamadas de rede que falharam |
+| `chrome_check` | Prova de tela: recarrega, junta os erros e tira o print |
 | `chrome_eval` | Roda JavaScript na página |
 | `chrome_wait` | Espera um texto aparecer |
 | `chrome_scroll` | Rola a página |
@@ -232,6 +236,15 @@ Cada mensagem chega nesse endereço como `{ conversa, mensagem, aba }`. O agente
 Todas aceitam `browser: "edge"` para trabalhar no Edge. Sem isso, usam o Chrome.
 
 Em `chrome_tabs`, o nome entre colchetes é o bot dono da aba; "sua" quer dizer que a aba é do bot que perguntou.
+
+## Provar telas com erro
+
+Peça: **"prova essa tela"** ou **"vê por que esse botão não funciona"**.
+
+- `chrome_check` recarrega a página e devolve os erros de JavaScript (com arquivo e linha), as chamadas que falharam (404, 500, CORS…) e um print.
+- `chrome_errors` serve para erros que só aparecem depois de uma ação: a primeira chamada liga a gravação, o bot repete a ação e lê de novo.
+
+Cabeçalhos, cookies e o que foi enviado nas chamadas nunca são lidos. Das respostas, só vem um trecho curto, e só das que deram erro. Senhas, tokens, e-mails e CPFs reconhecidos são ocultados, mas um dado em formato incomum ainda pode aparecer. Erros dentro de iframes de outros sites podem não ser capturados.
 
 ## Atualizar
 

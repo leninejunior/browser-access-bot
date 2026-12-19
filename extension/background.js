@@ -1,4 +1,5 @@
 import { snapshot, act, scroll, locate, hasText } from './page.js';
+import { Monitor, redact } from './monitor.js';
 
 const PORT = 47823;
 const DEFAULT_AGENT = 'Maus';
@@ -121,8 +122,11 @@ async function look(tabId, maxText) {
 // Controle completo pelo depurador do Chrome (o mesmo protocolo do Playwright): cliques e teclas
 // verdadeiros, print de aba em segundo plano e execução de código. Se falhar, cai no modo simples.
 const attached = new Set();
-chrome.debugger.onDetach.addListener((src) => attached.delete(src.tabId));
-chrome.tabs.onRemoved.addListener((id) => attached.delete(id));
+const monitors = new Map();
+const forget = (id) => { attached.delete(id); monitors.delete(id); };
+chrome.debugger.onDetach.addListener((src) => forget(src.tabId));
+chrome.tabs.onRemoved.addListener(forget);
+chrome.debugger.onEvent.addListener((src, method, params) => { monitors.get(src.tabId)?.event(method, params); });
 async function cdp(tabId, method, params = {}) {
   if (!attached.has(tabId)) {
     await chrome.debugger.attach({ tabId }, '1.3');
@@ -130,6 +134,23 @@ async function cdp(tabId, method, params = {}) {
     await chrome.debugger.sendCommand({ tabId }, 'Emulation.setFocusEmulationEnabled', { enabled: true }).catch(() => {});
   }
   return chrome.debugger.sendCommand({ tabId }, method, params);
+}
+// Grava console e rede da aba, só depois que um bot pede. Devolve true se começou agora.
+async function watch(tabId) {
+  if (monitors.has(tabId)) return false;
+  await cdp(tabId, 'Page.enable');
+  monitors.set(tabId, new Monitor((requestId) => cdp(tabId, 'Network.getResponseBody', { requestId })));
+  try { for (const d of ['Network', 'Runtime', 'Log']) await cdp(tabId, `${d}.enable`); }
+  catch (e) { monitors.delete(tabId); throw e; }
+  return true;
+}
+async function errorReport(tabId, started) {
+  const m = monitors.get(tabId);
+  if (!m) throw new Error('A gravação parou: a depuração desta aba foi cancelada no navegador.');
+  const r = await m.report();
+  const t = await chrome.tabs.get(tabId);
+  const blank = await run(tabId, () => !(document.body && document.body.innerText.trim()), []).catch(() => false);
+  return { tab: tabId, title: redact(t.title), url: redact(t.url), loading: t.status !== 'complete', blank, started, ...r };
 }
 const KEYS = { Enter: [13, '\r'], Tab: [9, '\t'], Escape: [27, ''], Backspace: [8, ''], Delete: [46, ''], ArrowUp: [38, ''], ArrowDown: [40, ''], ArrowLeft: [37, ''], ArrowRight: [39, ''], PageDown: [34, ''], PageUp: [33, ''], Home: [36, ''], End: [35, ''], Space: [32, ' '] };
 async function key(tabId, name) {
@@ -209,6 +230,26 @@ async function handle(cmd, a, agent) {
     case 'screenshot': {
       const r = await cdp(a.tab, 'Page.captureScreenshot', { format: 'jpeg', quality: 70, fromSurface: true, captureBeyondViewport: !!a.fullPage });
       return { data: r.data, mimeType: 'image/jpeg' };
+    }
+    case 'errors': {
+      const started = await watch(a.tab);
+      const r = await errorReport(a.tab, started);
+      if (a.clear) monitors.get(a.tab)?.clear();
+      return r;
+    }
+    case 'check': {
+      await watch(a.tab);
+      const m = monitors.get(a.tab);
+      m.clear();
+      if (a.url) await chrome.tabs.update(a.tab, { url: a.url }); else await cdp(a.tab, 'Page.reload');
+      await sleep(500);
+      await waitLoad(a.tab);
+      // Depois de carregar, espera a rede acalmar: é quando as telas buscam os dados.
+      const end = Date.now() + Math.min(Math.max(a.wait || 8000, 1000), 25000);
+      while (Date.now() < end && !m.idle(1000)) await sleep(200);
+      const report = await errorReport(a.tab, false);
+      const shot = await cdp(a.tab, 'Page.captureScreenshot', { format: 'jpeg', quality: 70, fromSurface: true, captureBeyondViewport: !!a.fullPage });
+      return { report, data: shot.data, mimeType: 'image/jpeg' };
     }
     case 'eval': {
       const r = await cdp(a.tab, 'Runtime.evaluate', { expression: a.expression, returnByValue: true, awaitPromise: true, userGesture: true });

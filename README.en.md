@@ -43,7 +43,7 @@ node /path/to/browser-access-bot/bridge/cli.js type 123 e4 "hello" --submit --na
 node /path/to/browser-access-bot/bridge/cli.js tabs --json
 ```
 
-Commands: `tabs`, `open`, `snapshot`, `click`, `type`, `press`, `screenshot`, `eval`, `wait`, `scroll`, `back`, `close`. Options: `--name`, `--browser edge`, `--json`. It starts the hub by itself if needed (`bridge/serve.js`). Run `cli.js help` for details.
+Commands: `tabs`, `open`, `snapshot`, `click`, `type`, `press`, `screenshot`, `errors`, `check`, `eval`, `wait`, `scroll`, `back`, `close`. Options: `--name`, `--browser edge`, `--json`. It starts the hub by itself if needed (`bridge/serve.js`). Run `cli.js help` for details.
 
 ## Chat next to the page
 
@@ -76,6 +76,8 @@ Any number of bots can share the same browser at once:
 | `chrome_type` | Type into an element by ref; `submit` presses Enter |
 | `chrome_press` | Press a real key (Enter, Tab, arrows…) |
 | `chrome_screenshot` | Screenshot a tab, even in the background |
+| `chrome_errors` | Read the tab's errors, like DevTools: console, exceptions and failed network calls. The first call starts recording |
+| `chrome_check` | Screen check: reload, collect errors and take a screenshot. Headers, cookies and request bodies are never read; recognized secrets are masked |
 | `chrome_eval` | Run JavaScript in the page |
 | `chrome_wait` | Wait for text to appear |
 | `chrome_scroll` | Scroll a tab |
