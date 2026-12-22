@@ -2,6 +2,8 @@
 
 ![browser-access-bot](docs/img/banner.png)
 
+> 💜 **Support the project:** PIX (Brazil, random key) `db8c0b7c-879a-4ae2-b666-07c17645c041` · [details](#support-the-project)
+
 > Formerly **maus-chrome**. Existing installs keep working: `~/.maus-chrome` and `MAUS_CHROME_AGENT` are still honored, and old links redirect here.
 
 **For Maus, Muse, OpenBot, Orca bots, Claude Code, Claude Desktop, Cursor, Codex, Windsurf, VS Code, Gemini CLI and any other bot.**

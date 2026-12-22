@@ -2,6 +2,8 @@
 
 ![browser-access-bot](docs/img/banner.png)
 
+> 💜 **Apoie o projeto:** PIX (chave aleatória) `db8c0b7c-879a-4ae2-b666-07c17645c041` · [mais detalhes](#apoie-o-projeto)
+
 > Antes se chamava **maus-chrome** / **Maus no Chrome**. Quem já usava não precisa reinstalar: a pasta `~/.maus-chrome` e a variável `MAUS_CHROME_AGENT` continuam valendo, e os links antigos levam para cá.
 
 **Para Maus, Muse, OpenBot, bots do Orca, Claude Code, Claude Desktop, Cursor, Codex, Windsurf, VS Code, Gemini CLI e qualquer outro bot.**
