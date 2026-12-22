@@ -26,7 +26,7 @@
   <form id="form">
     <input type="hidden" name="id">
     <label>Tipo
-      <select name="kind"><option value="maus">Maus (Bot API)</option><option value="acp">Agente ACP (Claude Code, Codex, Gemini…)</option></select>
+      <select name="kind"><option value="maus">Maus (Bot API)</option><option value="acp">Agente ACP (Claude Code, Codex, OpenCode…)</option><option value="cli">CLI de uma resposta (Cursor, Qoder, Droid…)</option></select>
     </label>
     <label>Nome <input name="name" maxlength="24" required></label>
     <div class="maus">
@@ -36,6 +36,7 @@
     </div>
     <div class="acp" hidden>
       <label>Comando <input name="command" placeholder="npx -y @agentclientprotocol/claude-agent-acp"></label>
+      <p class="cli-hint" hidden>A mensagem entra no fim do comando, ou onde estiver <code>{prompt}</code>.</p>
       <label>Pasta de trabalho (opcional) <input name="cwd" placeholder="sua pasta pessoal"></label>
     </div>
     <p id="formErr" class="err"></p>

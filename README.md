@@ -201,7 +201,9 @@ Clique no ícone da extensão e converse com o seu agente sem sair da página.
 
 O painel precisa da ponte rodando. Ela liga junto com o seu app (passo 3) ou com `node ~/browser-access-bot/bridge/serve.js`.
 
-**Claude Code, Codex e Gemini CLI:** no painel, clique em **⚙**, depois em **+ Claude Code** (ou outro) e em **Salvar**. Ele usa o login que o agente já tem no seu computador. Na primeira vez pode demorar um pouco, porque o adaptador é baixado. Qualquer outro agente que fale o [Agent Client Protocol](https://agentclientprotocol.com) também entra: informe o comando que o abre.
+**Agentes de linha de comando:** o painel acha sozinho os que estão instalados no computador (Claude Code, Codex, Gemini, OpenCode, Kilo, Qwen, Goose, Auggie, Cursor, Qoder, Droid, Kiro, Copilot, Amp) e já os mostra na lista, com o login que cada um já tem. Os que falam o [Agent Client Protocol](https://agentclientprotocol.com) conversam direto; os outros entram como **CLI de uma resposta**: cada mensagem roda o comando uma vez, com a conversa recente junto. Tirou um da lista? Ele não volta sozinho. Qualquer outro CLI também entra: em **⚙**, escolha **CLI de uma resposta** e informe o comando (a mensagem vai no fim, ou onde estiver `{prompt}`). Para ver o que foi achado: `node ~/browser-access-bot/bridge/cli.js agents`.
+
+**Central ligada sempre:** rode uma vez `node ~/browser-access-bot/bridge/cli.js autostart` (macOS). Assim a extensão reconecta sozinha depois que o computador reinicia, sem esperar um bot abrir.
 
 **Maus (OpenMausBot):** em **⚙ → + Maus**, informe o id do bot e a chave da Bot API dele. A conversa fica sincronizada: o que você escreve no painel aparece no app, e o que continua no app aparece no painel.
 
@@ -257,6 +259,7 @@ Cabeçalhos, cookies e o que foi enviado nas chamadas nunca são lidos. Das resp
 | Sintoma | O que fazer |
 |---|---|
 | Ícone continua **off** | A ponte não está rodando. Confira os caminhos do passo 3 e abra uma conversa nova no app. |
+| Depois de reiniciar o computador, a extensão fica desconectada | Rode `node ~/browser-access-bot/bridge/cli.js autostart` uma vez. |
 | "A extensão não está conectada" | Em `chrome://extensions`, confira se o **Browser Access Bot** está ligado e clique em ↻. |
 | Erro de `node` no app | Use o caminho completo do Node (`which node`), não só `node`. |
 | Trocou a extensão de pasta ou reinstalou e não conecta mais | Apague o arquivo `~/.browser-access-bot/config.json` e abra uma conversa nova. Por segurança, a ponte só aceita a primeira extensão que se conectou. |

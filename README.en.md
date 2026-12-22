@@ -57,6 +57,10 @@ The hub must be running: it starts with your MCP client, or run `node bridge/ser
 - **Maus (OpenMausBot)**: **⚙ → + Maus**, then the bot id and its Bot API key. The conversation is mirrored both ways with the app.
 - **Any agent with a local HTTP address**: `node bridge/cli.js link "My agent" http://127.0.0.1:PORT/path`. It receives `{ conversa, mensagem, aba }` (conversation, message, tab) and answers with the `painel_responder` tool, passing the same `conversa`.
 
+**Command-line agents are found on their own.** The panel lists every agent installed on the computer (Claude Code, Codex, Gemini, OpenCode, Kilo, Qwen, Goose, Auggie, Cursor, Qoder, Droid, Kiro, Copilot, Amp), using the login each one already has. Agents that speak the Agent Client Protocol chat directly; the others join as **one-shot CLI**: each message runs the command once, with the recent conversation attached. Any other CLI can be added in ⚙ → one-shot CLI (the message goes at the end, or where `{prompt}` is). See what was found: `node ~/browser-access-bot/bridge/cli.js agents`.
+
+**Keep the hub running:** run `node ~/browser-access-bot/bridge/cli.js autostart` once (macOS), so the extension reconnects by itself after a restart.
+
 ## Many bots, one browser
 
 Any number of bots can share the same browser at once:

@@ -8,6 +8,8 @@
 //   browser-access-bot eval <aba> "document.title"   browser-access-bot wait <aba> "texto"   browser-access-bot scroll <aba> [dy]
 //   browser-access-bot back <aba>             browser-access-bot close <aba>
 //   browser-access-bot link "Nome" http://127.0.0.1:…   liga ao chat do painel um agente que recebe mensagens num endereço local
+//   browser-access-bot agents                 mostra os agentes de linha de comando achados no computador
+//   browser-access-bot autostart [--off]      deixa a central ligar sozinha quando você entra no computador (macOS)
 // Opções: --name "Nome do bot" (grupo de abas; ou BROWSER_ACCESS_BOT_AGENT), --browser edge, --json.
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
@@ -20,7 +22,7 @@ const argv = process.argv.slice(2);
 const flags = {}; const pos = [];
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
-  if (a === '--submit' || a === '--json' || a === '--full' || a === '--clear') flags[a.slice(2)] = true;
+  if (a === '--submit' || a === '--json' || a === '--full' || a === '--clear' || a === '--off') flags[a.slice(2)] = true;
   else if (a.startsWith('--')) flags[a.slice(2)] = argv[++i];
   else pos.push(a);
 }
@@ -28,6 +30,45 @@ const agent = flags.name || process.env.BROWSER_ACCESS_BOT_AGENT || process.env.
 const [cmd, ...rest] = pos;
 const HELP = fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').filter((l) => l.startsWith('//   ') || l.startsWith('// Opções')).map((l) => l.slice(3)).join('\n');
 if (!cmd || cmd === 'help' || flags.help) { console.log(`browser-access-bot — controla abas no seu Chrome ou Edge\n\n${HELP}`); process.exit(0); }
+
+if (cmd === 'agents') {
+  const { detect } = await import('./detect.js');
+  const list = detect({ fresh: true });
+  if (!list.length) console.log('Nenhum agente de linha de comando achado.');
+  for (const d of list) console.log(`${d.name.padEnd(12)} ${d.kind === 'acp' ? 'ACP' : 'CLI'}  ${d.path}`);
+  process.exit(0);
+}
+
+if (cmd === 'autostart') {
+  if (process.platform !== 'darwin') fail('Por enquanto o autostart é só para macOS. Em outro sistema, coloque "node bridge/serve.js" na inicialização.');
+  const os = await import('node:os');
+  const { execFileSync } = await import('node:child_process');
+  const { fullPath } = await import('./detect.js');
+  const label = 'com.browser-access-bot.central';
+  const plist = path.join(os.homedir(), 'Library/LaunchAgents', `${label}.plist`);
+  const uid = process.getuid();
+  try { execFileSync('launchctl', ['bootout', `gui/${uid}/${label}`], { stdio: 'ignore' }); } catch {}
+  if (flags.off !== undefined || rest[0] === 'off') { fs.rmSync(plist, { force: true }); console.log('Autostart desligado.'); process.exit(0); }
+  const serve = path.join(path.dirname(fileURLToPath(import.meta.url)), 'serve.js');
+  const x = (v) => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const { DIR } = await import('./hub.js');
+  fs.mkdirSync(path.dirname(plist), { recursive: true });
+  fs.writeFileSync(plist, `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0"><dict>
+  <key>Label</key><string>${label}</string>
+  <key>ProgramArguments</key><array><string>${x(process.execPath)}</string><string>${x(serve)}</string></array>
+  <key>EnvironmentVariables</key><dict><key>PATH</key><string>${x(fullPath())}</string></dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>15</integer>
+  <key>StandardErrorPath</key><string>${x(path.join(DIR, 'central.log'))}</string>
+</dict></plist>
+`);
+  execFileSync('launchctl', ['bootstrap', `gui/${uid}`, plist]);
+  console.log(`Pronto: a central liga sozinha quando você entra no computador.\nPara desligar: browser-access-bot autostart --off`);
+  process.exit(0);
+}
 
 if (cmd === 'link') {
   const { createChat } = await import('./chat.js');

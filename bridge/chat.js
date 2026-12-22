@@ -13,15 +13,13 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { detect, binOf, fullPath } from './detect.js';
 
 const MCP = path.join(path.dirname(fileURLToPath(import.meta.url)), 'mcp.js');
 const MAX_MSGS = 300;
 
 export const PRESETS = [
   { kind: 'maus', name: 'Maus', url: 'http://127.0.0.1:8800' },
-  { kind: 'acp', name: 'Claude Code', command: 'npx -y @agentclientprotocol/claude-agent-acp' },
-  { kind: 'acp', name: 'Codex', command: 'npx -y @zed-industries/codex-acp' },
-  { kind: 'acp', name: 'Gemini', command: 'gemini --experimental-acp' },
 ];
 
 const clean = (s, n = 24) => String(s || '').replace(/[^\p{L}\p{N} ._-]/gu, '').trim().slice(0, n);
@@ -40,7 +38,7 @@ export function createChat({ dir, emit = () => {}, log = () => {} }) {
   const st = (id) => (state[id] ||= { messages: [] });
 
   // O que o painel pode ver: nunca a chave.
-  const pub = (a) => ({ id: a.id, name: a.name, kind: a.kind, url: a.kind === 'hook' ? undefined : a.url, linked: a.kind === 'hook', botId: a.botId, command: a.command, hasKey: !!a.key, busy: !!live.get(a.id)?.busy });
+  const pub = (a) => ({ id: a.id, name: a.name, kind: a.kind, url: a.kind === 'hook' ? undefined : a.url, linked: a.kind === 'hook', botId: a.botId, command: a.command || (a.bin ? [a.bin, ...(a.args || [])].map((x) => (/\s/.test(x) ? JSON.stringify(x) : x)).join(' ') : undefined), auto: !!a.auto, hasKey: !!a.key, busy: !!live.get(a.id)?.busy });
   const list = () => agents.map(pub);
 
   function push(id, msg, quiet = false) {
@@ -68,7 +66,7 @@ export function createChat({ dir, emit = () => {}, log = () => {} }) {
   function adapter(a, key = a.id) {
     if (live.has(key)) return live.get(key);
     const c = { ...a, id: key, agentId: a.id };
-    const ad = a.kind === 'maus' ? mausAdapter(c) : a.kind === 'hook' ? hookAdapter(c) : acpAdapter(c);
+    const ad = a.kind === 'maus' ? mausAdapter(c) : a.kind === 'hook' ? hookAdapter(c) : a.kind === 'cli' ? cliAdapter(c) : acpAdapter(c);
     live.set(key, ad);
     return ad;
   }
@@ -195,7 +193,7 @@ export function createChat({ dir, emit = () => {}, log = () => {} }) {
       send({ id: m.id, error: { code: -32601, message: 'não suportado por este cliente' } });
     }
     function start() {
-      const PATH = [process.env.PATH, '/opt/homebrew/bin', '/usr/local/bin', path.join(os.homedir(), '.local/bin'), path.join(os.homedir(), '.bun/bin')].filter(Boolean).join(path.delimiter);
+      const PATH = fullPath();
       proc = spawn(a.command, { shell: true, cwd: a.cwd || os.homedir(), env: { ...process.env, PATH }, stdio: ['pipe', 'pipe', 'pipe'] });
       proc.stderr.on('data', (c) => log(`${a.name}: ${String(c).trim().slice(0, 300)}`));
       proc.stdout.on('data', (c) => {
@@ -253,12 +251,74 @@ export function createChat({ dir, emit = () => {}, log = () => {} }) {
     return ad;
   }
 
+  // ---------- CLI de uma resposta (Cursor, Qoder, Droid, Kiro…) ----------
+  // Cada mensagem roda o comando uma vez. A mensagem vai por variável de ambiente, nunca colada no
+  // comando (nada do que se digita no painel vira código no shell).
+  function cliAdapter(a) {
+    const ad = { busy: false };
+    let proc = null;
+    const VAR = 'BROWSER_ACCESS_BOT_PROMPT';
+    const ref = process.platform === 'win32' ? `"%${VAR}%"` : `"$${VAR}"`;
+    const cmdLine = () => {
+      const base = a.bin ? [a.bin, ...(a.args || [])].map((x) => JSON.stringify(x)).join(' ') : String(a.command);
+      return base.includes('{prompt}') ? base.replaceAll('{prompt}', ref) : `${base} ${ref}`;
+    };
+    ad.send = async (text, tab) => {
+      const before = st(a.id).messages.filter((m) => m.role === 'user' || m.role === 'agent').slice(-10);
+      push(a.id, { role: 'user', text });
+      setBusy(a.id, true);
+      const story = before.length ? `Conversa até agora (para contexto):\n${before.map((m) => `${m.role === 'user' ? 'Pessoa' : 'Você'}: ${m.text}`).join('\n')}\n\nNova mensagem:\n` : '';
+      const prompt = tabNote(tab) + story + text;
+      try {
+        const out = await new Promise((ok, fail) => {
+          let so = ''; let se = '';
+          proc = spawn(cmdLine(), { shell: true, cwd: a.cwd || os.homedir(), env: { ...process.env, PATH: fullPath(), [VAR]: prompt }, stdio: ['ignore', 'pipe', 'pipe'] });
+          const t = setTimeout(() => proc && proc.kill(), 15 * 60 * 1000);
+          proc.stdout.on('data', (c) => { so += c; });
+          proc.stderr.on('data', (c) => { se += c; });
+          proc.on('error', (e) => { clearTimeout(t); fail(e); });
+          proc.on('close', (code, sig) => {
+            clearTimeout(t); proc = null;
+            if (code === 0 && so.trim()) return ok(so.trim());
+            if (sig) return fail(new Error(`${a.name} foi interrompido.`));
+            fail(new Error(`${a.name} não respondeu (código ${code}). ${(se || so).trim().split('\n').slice(-3).join(' ').slice(0, 400)}`.trim()));
+          });
+        });
+        push(a.id, { role: 'agent', text: out.replace(/\x1b\[[0-9;?]*[A-Za-z]/g, '') });
+      } finally { setBusy(a.id, false); }
+    };
+    ad.cancel = () => { if (proc) proc.kill(); };
+    ad.stop = () => { if (proc) proc.kill(); };
+    return ad;
+  }
+
+  // Agentes instalados no computador entram sozinhos no painel. Os que a pessoa tirou não voltam.
+  const hiddenFile = path.join(dir, 'hidden-agents.json');
+  function autoAdd() {
+    const hidden = new Set(read(hiddenFile, []));
+    const have = new Set(agents.map(binOf).filter(Boolean));
+    let changed = false;
+    for (const d of detect()) {
+      const b = path.basename(d.bin.replace(/\.(exe|cmd|bat)$/i, ''));
+      if (have.has(b) || hidden.has(b)) continue;
+      agents.push(d.kind === 'cli'
+        ? { id: crypto.randomUUID(), name: d.name, kind: 'cli', bin: d.path, args: d.args, auto: true }
+        : { id: crypto.randomUUID(), name: d.name, kind: 'acp', command: d.command, auto: true });
+      have.add(b); changed = true;
+    }
+    if (changed) write(file, agents);
+  }
+
   // ---------- o que o painel pede ----------
   async function handle(op, p = {}) {
     switch (op) {
-      case 'agents': return { agents: list(), presets: PRESETS };
+      case 'agents': {
+        try { autoAdd(); } catch (e) { log(`detecção de agentes: ${e.message}`); }
+        const found = detect().map((d) => ({ kind: d.kind, name: d.name, command: d.command }));
+        return { agents: list(), presets: [...found, ...PRESETS, { kind: 'cli', name: 'Outro CLI', command: '' }] };
+      }
       case 'save': {
-        const kind = ['maus', 'hook'].includes(p.kind) ? p.kind : 'acp';
+        const kind = ['maus', 'hook', 'cli'].includes(p.kind) ? p.kind : 'acp';
         const name = clean(p.name) || (kind === 'maus' ? 'Maus' : 'Agente');
         const old = agents.find((x) => x.id === p.id);
         const a = { id: old ? old.id : crypto.randomUUID(), name, kind };
@@ -272,6 +332,9 @@ export function createChat({ dir, emit = () => {}, log = () => {} }) {
           if (!/^[\w-]{8,}$/.test(a.botId)) throw new Error('Informe o id do bot (fica no cartão da Bot API).');
           a.key = p.key ? String(p.key).trim() : old?.key;
           if (!a.key) throw new Error('Cole a chave da Bot API.');
+        } else if (kind === 'cli' && old && old.bin && !String(p.command || '').trim()) {
+          a.bin = old.bin; a.args = old.args;
+          if (p.cwd) a.cwd = String(p.cwd);
         } else {
           a.command = String(p.command || '').trim();
           if (!a.command) throw new Error('Informe o comando que abre o agente.');
@@ -283,6 +346,9 @@ export function createChat({ dir, emit = () => {}, log = () => {} }) {
         return { agents: list() };
       }
       case 'remove': {
+        const gone = agents.find((x) => x.id === p.id);
+        const b = gone && binOf(gone);
+        if (b) { const h = new Set(read(hiddenFile, [])); h.add(b); write(hiddenFile, [...h]); }
         for (const k of keysOf(p.id)) { live.get(k)?.stop(); live.delete(k); delete state[k]; }
         agents = agents.filter((x) => x.id !== p.id);
         write(file, agents); saveState();

@@ -144,7 +144,7 @@ const form = $('form');
 function showSettings(on) { $('settings').hidden = !on; $('chat').hidden = on; $('composer').hidden = on; if (on) renderSettings(); }
 $('gear').onclick = () => showSettings($('settings').hidden);
 $('cancelForm').onclick = () => showSettings(false);
-function kindView() { const k = form.elements.kind.value; form.querySelector('.maus').hidden = k !== 'maus'; form.querySelector('.acp').hidden = k !== 'acp'; }
+function kindView() { const k = form.elements.kind.value; form.querySelector('.maus').hidden = k !== 'maus'; form.querySelector('.acp').hidden = k !== 'acp' && k !== 'cli'; form.querySelector('.cli-hint').hidden = k !== 'cli'; }
 form.elements.kind.onchange = kindView;
 function fill(a) {
   form.reset(); form.elements.id.value = a.id || ''; form.elements.kind.value = a.kind; form.elements.name.value = a.name || '';
@@ -156,7 +156,7 @@ function renderSettings() {
   const ul = $('list'); ul.innerHTML = '';
   for (const a of agents) {
     const li = document.createElement('li');
-    li.innerHTML = `<span>${esc(a.name)} <small>${a.linked ? 'ligado automaticamente' : a.kind === 'maus' ? 'Maus' : 'ACP'}</small></span>`;
+    li.innerHTML = `<span>${esc(a.name)} <small>${a.linked ? 'ligado automaticamente' : a.kind === 'maus' ? 'Maus' : a.kind === 'cli' ? 'CLI' : 'ACP'}${a.auto ? ' · achado no computador' : ''}</small></span>`;
     const ed = document.createElement('button'); ed.textContent = 'Editar'; ed.onclick = () => fill(a); ed.hidden = !!a.linked;
     const rm = document.createElement('button'); rm.textContent = 'Tirar'; rm.onclick = async () => { if (confirm(`Tirar ${a.name} do painel?`)) { ({ agents } = await call('remove', { id: a.id })); renderSettings(); loadAgents(); } };
     li.append(ed, rm); ul.append(li);

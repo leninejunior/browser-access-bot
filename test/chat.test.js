@@ -159,3 +159,41 @@ test('ACP: a mensagem aparece na hora, antes de o agente abrir, e não some ao r
   assert.equal(messages.filter((m) => m.role === 'user' && m.text === 'três').length, 1);
   assert.equal(messages.at(-1).text, 'eco: três');
 });
+
+test('CLI de uma resposta: a mensagem vai por variável, nunca vira código no shell, e leva o contexto', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bab-cli-'));
+  const events = [];
+  const chat = createChat({ dir, emit: (e) => events.push(e) });
+  t.after(() => chat.stopAll());
+  const fake = `"${process.execPath}" -e "process.stdout.write('eco: ' + process.argv.at(-1))"`;
+  const { agents } = await chat.handle('save', { kind: 'cli', name: 'Uma', command: fake });
+  const id = agents.find((a) => a.name === 'Uma').id;
+  const done = async (n) => until(() => events.filter((e) => e.type === 'busy' && e.busy === false).length >= n);
+  await chat.handle('send', { id, text: 'oi $(touch PERIGO) `x`' });
+  await done(1);
+  await chat.handle('send', { id, text: 'segunda' });
+  await done(2);
+  const { messages } = await chat.handle('history', { id });
+  assert.equal(messages[1].text, 'eco: oi $(touch PERIGO) `x`');
+  assert.match(messages[3].text, /Pessoa: oi[\s\S]*Nova mensagem:\nsegunda$/);
+  assert.equal(fs.existsSync(path.join(os.homedir(), 'PERIGO')), false);
+});
+
+test('agentes instalados entram sozinhos e, se tirados, não voltam', async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bab-auto-'));
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), 'bab-bin-'));
+  fs.writeFileSync(path.join(bin, 'cursor-agent'), '#!/bin/sh\necho ok\n', { mode: 0o755 });
+  const old = process.env.PATH; process.env.PATH = `${bin}${path.delimiter}${old}`;
+  try {
+    const { detect } = await import('../bridge/detect.js');
+    detect({ fresh: true });
+    const chat = createChat({ dir });
+    let { agents, presets } = await chat.handle('agents');
+    const cur = agents.find((a) => a.name === 'Cursor');
+    assert.ok(cur && cur.kind === 'cli' && cur.auto);
+    assert.ok(presets.some((p) => p.name === 'Cursor'));
+    await chat.handle('remove', { id: cur.id });
+    ({ agents } = await chat.handle('agents'));
+    assert.equal(agents.some((a) => a.name === 'Cursor'), false);
+  } finally { process.env.PATH = old; }
+});
