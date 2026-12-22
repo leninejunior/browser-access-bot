@@ -103,6 +103,16 @@ Clicks, typing and keys go through Chrome's own debugger protocol (`chrome.debug
 
 - `chrome://` pages and the Chrome Web Store cannot be controlled.
 
+## Support the project
+
+Browser Access Bot is free and open source. If it helps you, you can chip in any amount via **PIX** (Brazil, random key):
+
+```
+db8c0b7c-879a-4ae2-b666-07c17645c041
+```
+
+Thank you! 💜
+
 ## License
 
 MIT

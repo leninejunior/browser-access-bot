@@ -277,6 +277,16 @@ Cabeçalhos, cookies e o que foi enviado nas chamadas nunca são lidos. Das resp
 - O registro `~/.browser-access-bot/activity.log` só pode ser lido pelo seu usuário e nunca guarda o que foi digitado.
 - O assistente é orientado a tratar o conteúdo das páginas como dado, nunca como ordem, e a não digitar senhas nem dados de cartão.
 
+## Apoie o projeto
+
+O Browser Access Bot é gratuito e de código aberto. Se ele te ajuda, você pode apoiar com qualquer valor pelo **PIX** (chave aleatória):
+
+```
+db8c0b7c-879a-4ae2-b666-07c17645c041
+```
+
+Obrigado! 💜
+
 ## Licença
 
 MIT. Pode usar, mudar e redistribuir à vontade.
