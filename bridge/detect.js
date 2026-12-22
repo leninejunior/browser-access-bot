@@ -15,6 +15,7 @@ export const CATALOG = [
   { name: 'OpenCode', bins: ['opencode'], acp: '{bin} acp' },
   { name: 'Kilo', bins: ['kilo', 'kilocode'], acp: '{bin} acp' },
   { name: 'Qwen Code', bins: ['qwen'], acp: '{bin} --experimental-acp' },
+  { name: 'Muse', bins: ['muse'], acp: '{bin} acp' },
   { name: 'Goose', bins: ['goose'], acp: '{bin} acp' },
   { name: 'Auggie', bins: ['auggie'], acp: '{bin} --acp' },
   { name: 'Cursor', bins: ['cursor-agent'], args: ['-p', '--output-format', 'text'] },

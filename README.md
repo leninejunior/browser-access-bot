@@ -203,7 +203,9 @@ Clique no ícone da extensão e converse com o seu agente sem sair da página.
 
 O painel precisa da ponte rodando. Ela liga junto com o seu app (passo 3) ou com `node ~/browser-access-bot/bridge/serve.js`.
 
-**Agentes de linha de comando:** o painel acha sozinho os que estão instalados no computador (Claude Code, Codex, Gemini, OpenCode, Kilo, Qwen, Goose, Auggie, Cursor, Qoder, Droid, Kiro, Copilot, Amp) e já os mostra na lista, com o login que cada um já tem. Os que falam o [Agent Client Protocol](https://agentclientprotocol.com) conversam direto; os outros entram como **CLI de uma resposta**: cada mensagem roda o comando uma vez, com a conversa recente junto. Tirou um da lista? Ele não volta sozinho. Qualquer outro CLI também entra: em **⚙**, escolha **CLI de uma resposta** e informe o comando (a mensagem vai no fim, ou onde estiver `{prompt}`). Para ver o que foi achado: `node ~/browser-access-bot/bridge/cli.js agents`.
+**Agentes de linha de comando:** o painel acha sozinho os que estão instalados no computador (Claude Code, Codex, Gemini, OpenCode, Muse, Kilo, Qwen, Goose, Auggie, Cursor, Qoder, Droid, Kiro, Copilot, Amp) e já os mostra na lista, com o login que cada um já tem. Os que falam o [Agent Client Protocol](https://agentclientprotocol.com) conversam direto; os outros entram como **CLI de uma resposta**: cada mensagem roda o comando uma vez, com a conversa recente junto. Tirou um da lista? Ele não volta sozinho. Qualquer outro CLI também entra: em **⚙**, escolha **CLI de uma resposta** e informe o comando (a mensagem vai no fim, ou onde estiver `{prompt}`). Para ver o que foi achado: `node ~/browser-access-bot/bridge/cli.js agents`.
+
+**Claude Desktop** não aparece na lista: ele não tem modo de linha de comando para conversar com o painel. Ele usa o navegador pelo MCP (veja o passo 3) e conversa no próprio app.
 
 **Central ligada sempre:** rode uma vez `node ~/browser-access-bot/bridge/cli.js autostart` (macOS). Assim a extensão reconecta sozinha depois que o computador reinicia, sem esperar um bot abrir.
 

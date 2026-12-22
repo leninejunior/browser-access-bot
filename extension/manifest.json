@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Browser Access Bot",
-  "version": "0.9.0",
+  "version": "0.9.1",
   "description": "Maus, Muse, OpenBot, Orca, Claude, Cursor, Codex e outros bots usando o seu Chrome ou Edge, em segundo plano, com seus logins.",
   "permissions": [
     "tabs",
