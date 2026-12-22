@@ -33,7 +33,7 @@ It works with Maus (OpenMausBot) and with any MCP client, such as Claude Code, C
 
 The extension icon turns green as soon as a chat with the server is open.
 
-Codex uses TOML in `~/.codex/config.toml` (`[mcp_servers.browser-access-bot]`, `command = "node"`, `args = [".../bridge/mcp.js"]`). VS Code uses `.vscode/mcp.json` with a `servers` key and `"type": "stdio"`.
+Codex uses TOML in `~/.codex/config.toml` (`[mcp_servers.browser-access-bot]`, `command = "node"`, `args = [".../bridge/mcp.js"]`). VS Code uses `.vscode/mcp.json` with a `servers` key and `"type": "stdio"`. Muse (app and terminal): `muse mcp add browser-access-bot --user -- node ~/browser-access-bot/bridge/mcp.js --name Muse`, then open a new chat.
 
 ## Bots without MCP: command line
 

@@ -113,6 +113,12 @@ Use o mesmo bloco JSON do Claude Desktop, no arquivo de cada um:
 | Windsurf | `~/.codeium/windsurf/mcp_config.json` |
 | Gemini CLI | `~/.gemini/settings.json` |
 
+**Muse (app e terminal)**
+```bash
+muse mcp add browser-access-bot --user -- node ~/browser-access-bot/bridge/mcp.js --name Muse
+```
+Vale para o app Muse e para o `muse` no terminal. Abra uma conversa nova depois.
+
 **Codex**
 
 No arquivo `~/.codex/config.toml`:
