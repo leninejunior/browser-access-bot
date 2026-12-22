@@ -235,11 +235,22 @@ Cada mensagem chega nesse endereço como `{ conversa, mensagem, aba }`. O agente
 | `chrome_scroll` | Rola a página |
 | `chrome_back` | Volta uma página |
 | `chrome_close` | Fecha uma aba |
+| `chrome_handoff` | Para e chama você para um passo que só uma pessoa faz (CAPTCHA, login, código) |
 | `painel_responder` | Responde no chat do painel (para agentes ligados com `link`) |
 
 Todas aceitam `browser: "edge"` para trabalhar no Edge. Sem isso, usam o Chrome.
 
 Em `chrome_tabs`, o nome entre colchetes é o bot dono da aba; "sua" quer dizer que a aba é do bot que perguntou.
+
+## Desafios de login (CAPTCHA)
+
+A extensão **não resolve nem contorna** CAPTCHA, "não sou um robô", Cloudflare ou verificações parecidas. Quando uma página tem um desafio desses, o retrato da página avisa com ⚠ e o bot chama você:
+
+- aparece uma faixa roxa no topo da aba: "🤖 *Bot* precisa de você: …", com o botão **Pronto, pode continuar**;
+- chega uma notificação do Chrome (clique nela para ir direto à aba) e o ícone da extensão mostra "!";
+- o bot espera até você clicar em Pronto ou até o desafio sumir da página, e depois continua sozinho.
+
+Cada espera dura até uns 4 minutos; se você ainda não terminou, a faixa fica lá e o bot pode chamar de novo. Pela linha de comando: `browser-access-bot handoff <aba> "resolva o CAPTCHA"`.
 
 ## Provar telas com erro
 

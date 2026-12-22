@@ -197,3 +197,17 @@ test('agentes instalados entram sozinhos e, se tirados, não voltam', async () =
     assert.equal(agents.some((a) => a.name === 'Cursor'), false);
   } finally { process.env.PATH = old; }
 });
+
+test('reconhece desafio para humanos na página (sem resolver)', async () => {
+  const { challenge } = await import('../extension/page.js');
+  const fake = (iframes, sel, text) => ({ querySelectorAll: () => iframes.map((src) => ({ src })), querySelector: (q) => (sel && q.includes(sel) ? {} : null), title: '', body: { innerText: text } });
+  globalThis.document = fake(['https://www.google.com/recaptcha/api2/anchor?k=x'], null, '');
+  assert.equal(challenge(), 'reCAPTCHA');
+  globalThis.document = fake([], '.cf-turnstile', '');
+  assert.equal(challenge(), 'Cloudflare');
+  globalThis.document = fake([], null, 'Por favor, confirme que você é humano');
+  assert.equal(challenge(), 'verificação humana');
+  globalThis.document = fake([], null, 'Bem-vindo ao painel');
+  assert.equal(challenge(), null);
+  delete globalThis.document;
+});

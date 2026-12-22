@@ -6,6 +6,7 @@
 //   browser-access-bot press <aba> Enter      browser-access-bot snapshot <aba>     browser-access-bot screenshot <aba> arquivo.jpg
 //   browser-access-bot errors <aba> [--clear]   browser-access-bot check <aba> [endereço] [--out tela.jpg]
 //   browser-access-bot eval <aba> "document.title"   browser-access-bot wait <aba> "texto"   browser-access-bot scroll <aba> [dy]
+//   browser-access-bot handoff <aba> "o que fazer"   chama você para um passo só seu (CAPTCHA, login) e espera
 //   browser-access-bot back <aba>             browser-access-bot close <aba>
 //   browser-access-bot link "Nome" http://127.0.0.1:…   liga ao chat do painel um agente que recebe mensagens num endereço local
 //   browser-access-bot agents                 mostra os agentes de linha de comando achados no computador
@@ -86,6 +87,7 @@ if (cmd === 'link') {
 const tab = (v) => { const n = Number(v); if (!Number.isInteger(n)) fail(`Número de aba inválido: ${v ?? '(faltou)'}`); return n; };
 function fail(m) { console.error(`browser-access-bot: ${m}`); process.exit(1); }
 const BUILD = {
+  handoff: () => ({ tab: tab(rest[0]), ...(rest[1] ? { message: rest[1] } : {}) }),
   tabs: () => ({}),
   open: () => ({ url: rest[0] || fail('Faltou o endereço.'), ...(rest[1] ? { tab: tab(rest[1]) } : {}) }),
   snapshot: () => ({ tab: tab(rest[0]) }),
@@ -131,5 +133,5 @@ if (cmd === 'tabs') for (const t of res) console.log(`${t.tab}${t.owner ? ` [${t
 else if (cmd === 'screenshot') { const f = rest[1] || `aba-${args.tab}.jpg`; fs.writeFileSync(f, Buffer.from(res.data, 'base64')); console.log(f); }
 else if (cmd === 'errors') console.log(fmtReport(res));
 else if (cmd === 'check') { const f = flags.out || `aba-${args.tab}.jpg`; fs.writeFileSync(f, Buffer.from(res.data, 'base64')); console.log(`${fmtReport(res.report)}\n\nPrint: ${f}`); }
-else if (res && res.elements) console.log(`Aba ${res.tab}: "${res.title}" em ${res.url}${res.loading ? ' (ainda carregando)' : ''}\n\nElementos:\n${res.elements.join('\n') || '(nenhum)'}\n\nTexto:\n${res.text}`);
+else if (res && res.elements) console.log(`${res.handoff ? (res.handoff.done ? `✓ A pessoa terminou (${res.handoff.why}).\n\n` : `⏳ ${res.handoff.why}\n\n`) : res.challenge ? `⚠ Desafio para humanos na página (${res.challenge}): rode "handoff ${res.tab}" para chamar a pessoa.\n\n` : ''}Aba ${res.tab}: "${res.title}" em ${res.url}${res.loading ? ' (ainda carregando)' : ''}\n\nElementos:\n${res.elements.join('\n') || '(nenhum)'}\n\nTexto:\n${res.text}`);
 else console.log(typeof res === 'string' ? res : JSON.stringify(res));

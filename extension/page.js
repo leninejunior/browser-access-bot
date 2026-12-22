@@ -88,3 +88,40 @@ export function locate(ref, selectAll) {
 }
 
 export function hasText(text) { return !!document.body && document.body.innerText.includes(text); }
+
+// Há um desafio para humanos na página (CAPTCHA, "verifique que você é humano")? Só reconhece; nunca resolve.
+export function challenge() {
+  const srcs = [...document.querySelectorAll('iframe')].map((f) => f.src || '').join(' ');
+  const kinds = [
+    ['reCAPTCHA', /google\.com\/recaptcha|recaptcha\.net/i, '.g-recaptcha,#recaptcha'],
+    ['hCaptcha', /hcaptcha\.com/i, '.h-captcha'],
+    ['Cloudflare', /challenges\.cloudflare\.com/i, '.cf-turnstile,#challenge-form,#cf-challenge-running'],
+    ['Arkose', /arkoselabs\.com|funcaptcha/i, '#arkose,#FunCaptcha'],
+    ['AWS WAF', /awswaf|captcha\.awswaf/i, 'awswaf-captcha'],
+  ];
+  for (const [kind, re, sel] of kinds) if (re.test(srcs) || document.querySelector(sel)) return kind;
+  const t = (document.title + ' ' + (document.body ? document.body.innerText.slice(0, 3000) : '')).toLowerCase();
+  if (/verify (that )?you are (a )?human|i'?m not a robot|não sou um robô|confirme que você é humano|verifique se você é humano|just a moment\.\.\.|checking your browser|unusual traffic|tráfego incomum|press (&|and) hold/.test(t)) return 'verificação humana';
+  return null;
+}
+
+// Faixa no topo da página chamando a pessoa. Clicar em "Pronto" avisa o agente.
+export function banner(show, agent, message) {
+  const ID = 'browser-access-bot-handoff';
+  const old = document.getElementById(ID);
+  if (!show) { if (old) old.remove(); return true; }
+  if (old) return old.dataset.done === '1' ? 'done' : true;
+  const bar = document.createElement('div');
+  bar.id = ID;
+  bar.setAttribute('style', 'all:initial;position:fixed;z-index:2147483647;top:0;left:0;right:0;display:flex;gap:12px;align-items:center;justify-content:center;padding:10px 16px;background:#5b21b6;color:#fff;font:600 14px/1.4 system-ui,sans-serif;box-shadow:0 2px 12px rgba(0,0,0,.3)');
+  const txt = document.createElement('span');
+  txt.textContent = `🤖 ${agent} precisa de você: ${message}`;
+  txt.setAttribute('style', 'all:initial;color:#fff;font:inherit');
+  const ok = document.createElement('button');
+  ok.textContent = 'Pronto, pode continuar';
+  ok.setAttribute('style', 'all:initial;cursor:pointer;background:#fff;color:#5b21b6;font:700 13px system-ui,sans-serif;padding:6px 12px;border-radius:6px');
+  ok.onclick = () => { bar.dataset.done = '1'; txt.textContent = `✓ ${agent} vai continuar.`; ok.remove(); setTimeout(() => bar.remove(), 2500); };
+  bar.append(txt, ok);
+  (document.body || document.documentElement).append(bar);
+  return true;
+}

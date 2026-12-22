@@ -89,6 +89,17 @@ Any number of bots can share the same browser at once:
 | `chrome_scroll` | Scroll a tab |
 | `chrome_back` | Go back one page |
 | `chrome_close` | Close a tab |
+| `chrome_handoff` | Stop and call you for a step only a person can do (CAPTCHA, login, code) |
+
+## Login challenges (CAPTCHA)
+
+The extension **does not solve or bypass** CAPTCHAs, "I'm not a robot" boxes, Cloudflare or similar checks. When a page has one, the page snapshot flags it with ⚠ and the bot calls you:
+
+- a purple bar appears at the top of the tab: "🤖 *Bot* needs you: …", with a **Pronto, pode continuar** (done) button;
+- a Chrome notification pops up (click it to jump to the tab) and the extension icon shows "!";
+- the bot waits until you click the button or the challenge disappears, then carries on.
+
+Each wait lasts up to about 4 minutes; if you are not done, the bar stays and the bot can call again. From the command line: `browser-access-bot handoff <tab> "solve the CAPTCHA"`.
 
 ## Security
 

@@ -1,4 +1,4 @@
-import { snapshot, act, scroll, locate, hasText } from './page.js';
+import { snapshot, act, scroll, locate, hasText, challenge, banner } from './page.js';
 import { Monitor, redact } from './monitor.js';
 
 const PORT = 47823;
@@ -116,7 +116,8 @@ async function run(tabId, func, args) {
 }
 async function look(tabId, maxText) {
   const t = await waitLoad(tabId);
-  return { tab: tabId, ...(await run(tabId, snapshot, [maxText || 6000])), loading: t.status !== 'complete' };
+  const c = await run(tabId, challenge, []).catch(() => null);
+  return { tab: tabId, ...(await run(tabId, snapshot, [maxText || 6000])), loading: t.status !== 'complete', ...(c ? { challenge: c } : {}) };
 }
 
 // Controle completo pelo depurador do Chrome (o mesmo protocolo do Playwright): cliques e teclas
@@ -261,6 +262,39 @@ async function handle(cmd, a, agent) {
       while (Date.now() < end) { if (await run(a.tab, hasText, [a.text]).catch(() => false)) return look(a.tab, a.maxText); await sleep(400); }
       throw new Error(`O texto "${a.text}" não apareceu.`);
     }
+    case 'handoff': {
+      // Chama a pessoa para um passo que só ela faz (CAPTCHA, login, código) e espera ela terminar.
+      const msg = String(a.message || 'resolva a verificação desta página e clique em Pronto.').slice(0, 200);
+      const end = Date.now() + Math.min(Math.max(a.timeout || 240000, 10000), 280000);
+      const startC = await run(a.tab, challenge, []).catch(() => null);
+      chrome.action.setBadgeText({ tabId: a.tab, text: '!' }); chrome.action.setBadgeBackgroundColor({ tabId: a.tab, color: '#5b21b6' });
+      const t0 = await chrome.tabs.get(a.tab);
+      if (t0.groupId > -1) await chrome.tabGroups.update(t0.groupId, { collapsed: false }).catch(() => {});
+      if (chrome.notifications) {
+        const nid = `handoff-${a.tab}`;
+        handoffTabs.set(nid, a.tab);
+        chrome.notifications.create(nid, { type: 'basic', iconUrl: 'icon128.png', title: `${agent || DEFAULT_AGENT} precisa de você`, message: `${msg}\nAba: ${t0.title || t0.url}`, priority: 2, requireInteraction: true });
+      }
+      let why = null;
+      await run(a.tab, banner, [false]).catch(() => {}); // faixa velha de outra espera não conta como clique
+      try {
+        while (Date.now() < end) {
+          const b = await run(a.tab, banner, [true, agent || DEFAULT_AGENT, msg]).catch(() => null);
+          if (b === 'done') { why = 'a pessoa clicou em Pronto'; break; }
+          if (startC) {
+            const c = await run(a.tab, challenge, []).catch(() => 'carregando');
+            if (!c) { await sleep(1500); if (!(await run(a.tab, challenge, []).catch(() => 'x'))) { why = 'o desafio sumiu da página'; break; } }
+          }
+          await sleep(1500);
+        }
+      } finally {
+        chrome.action.setBadgeText({ tabId: a.tab, text: '' }).catch(() => {});
+        if (chrome.notifications) chrome.notifications.clear(`handoff-${a.tab}`);
+        if (why) await run(a.tab, banner, [false]).catch(() => {});
+      }
+      const page = await look(a.tab, a.maxText);
+      return { ...page, handoff: why ? { done: true, why } : { done: false, why: 'a pessoa ainda não terminou; a faixa continua na página. Chame de novo para esperar mais.' } };
+    }
     case 'scroll': return run(a.tab, scroll, [a.dy || 600]);
     case 'back': await chrome.tabs.goBack(a.tab); return look(a.tab, a.maxText);
     case 'reload': setTimeout(() => chrome.runtime.reload(), 200); return { reloading: true };
@@ -269,6 +303,15 @@ async function handle(cmd, a, agent) {
     default: throw new Error(`Comando desconhecido: ${cmd}`);
   }
 }
+
+// Clicar na notificação leva a pessoa até a aba que precisa dela.
+const handoffTabs = new Map();
+if (chrome.notifications) chrome.notifications.onClicked.addListener(async (nid) => {
+  const tab = handoffTabs.get(nid); if (!tab) return;
+  restoreTo.delete(tab);
+  const t = await chrome.tabs.update(tab, { active: true }).catch(() => null);
+  if (t) await chrome.windows.update(t.windowId, { focused: true }).catch(() => {});
+});
 
 chrome.alarms.create('keepalive', { periodInMinutes: 0.5 });
 chrome.alarms.onAlarm.addListener(connect);

@@ -121,7 +121,8 @@ export function startHub({ log = () => {} } = {}) {
     const ext = pick(msg.browser);
     if (!ext) return send(503, { error: msg.browser ? `o ${browserName(msg.browser)} não está conectado` : 'extensão desconectada', browsers: [...exts.keys()] });
     const id = crypto.randomUUID();
-    const timer = setTimeout(() => { pending.delete(id); send(504, { error: 'a extensão não respondeu em 60 s' }); }, 60000);
+    const limit = msg.cmd === 'handoff' ? 295000 : 60000;
+    const timer = setTimeout(() => { pending.delete(id); send(504, { error: `a extensão não respondeu em ${limit / 1000} s` }); }, limit);
     pending.set(id, (r) => { clearTimeout(timer); send(200, r); });
     const args = msg.args || {};
     const agent = typeof msg.agent === 'string' ? msg.agent.slice(0, 24) : undefined;
