@@ -33,6 +33,31 @@ export function snapshot(maxText) {
   return { url: location.href, title: document.title, elements: lines, text };
 }
 
+// Anexa arquivos num <input type=file> (inclusive escondido ou dentro de shadow root), sem abrir a janela do sistema.
+export function attach(selector, files) {
+  const find = (root) => {
+    const hit = root.querySelector(selector);
+    if (hit) return hit;
+    for (const el of root.querySelectorAll('*')) {
+      const r = el.shadowRoot && find(el.shadowRoot);
+      if (r) return r;
+    }
+    return null;
+  };
+  const input = find(document);
+  if (!input || input.type !== 'file') return { ok: false, error: `Não achei um campo de arquivo com "${selector}".` };
+  if (files.length > 1 && !input.multiple) return { ok: false, error: 'Esse campo aceita um arquivo só.' };
+  const dt = new DataTransfer();
+  for (const f of files) {
+    const bytes = Uint8Array.from(atob(f.data), (c) => c.charCodeAt(0));
+    dt.items.add(new File([bytes], f.name, { type: f.type }));
+  }
+  input.files = dt.files;
+  input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
+  input.dispatchEvent(new Event('change', { bubbles: true, composed: true }));
+  return { ok: true, accept: input.accept };
+}
+
 export function act(ref, action, value, submit) {
   const el = document.querySelector(`[data-maus-ref="${ref}"]`);
   if (!el) return { ok: false, error: `Elemento ${ref} não existe mais. Tire um novo retrato da página.` };

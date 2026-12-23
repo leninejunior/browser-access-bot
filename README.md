@@ -234,6 +234,7 @@ Cada mensagem chega nesse endereço como `{ conversa, mensagem, aba }`. O agente
 | `chrome_snapshot` | Lê de novo a página |
 | `chrome_click` | Clica num botão ou link |
 | `chrome_type` | Escreve num campo; com `submit`, aperta Enter |
+| `chrome_upload` | Anexa arquivos do computador num campo de arquivo, sem abrir a janela do sistema |
 | `chrome_press` | Aperta uma tecla de verdade: Enter, Tab, setas… |
 | `chrome_screenshot` | Tira print da aba, mesmo em segundo plano |
 | `chrome_errors` | Lê os erros da aba, como no DevTools: console, exceções e chamadas de rede que falharam |

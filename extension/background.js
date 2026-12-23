@@ -1,4 +1,4 @@
-import { snapshot, act, scroll, locate, hasText, challenge, banner } from './page.js';
+import { snapshot, act, attach, scroll, locate, hasText, challenge, banner } from './page.js';
 import { Monitor, redact } from './monitor.js';
 
 const PORT = 47823;
@@ -225,6 +225,12 @@ async function handle(cmd, a, agent) {
         if (!r.ok) throw new Error(r.error);
       }
       await sleep(700);
+      return look(a.tab, a.maxText);
+    }
+    case 'upload': {
+      const r = await run(a.tab, attach, [a.selector || 'input[type=file]', a.files]);
+      if (!r.ok) throw new Error(r.error);
+      await sleep(1500);
       return look(a.tab, a.maxText);
     }
     case 'press': { await key(a.tab, a.key); await sleep(500); return look(a.tab, a.maxText); }

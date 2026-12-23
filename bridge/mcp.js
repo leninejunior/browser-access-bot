@@ -2,6 +2,16 @@
 // Servidor MCP (stdio) do Browser Access Bot. Cada conversa de cada bot abre um; o primeiro vira a central.
 import { startHub, token, PORT, browserName } from './hub.js';
 import { fmtReport } from './report.js';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const MIME = { '.pdf': 'application/pdf', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.gif': 'image/gif', '.mp4': 'video/mp4', '.mov': 'video/quicktime' };
+// Lê os arquivos do computador e manda o conteúdo para a extensão anexar na página.
+function loadFiles(paths) {
+  const files = paths.map((p) => ({ name: path.basename(p), type: MIME[path.extname(p).toLowerCase()] || 'application/octet-stream', data: fs.readFileSync(p).toString('base64') }));
+  if (files.reduce((n, f) => n + f.data.length, 0) > 40_000_000) throw new Error('Arquivos grandes demais para anexar (limite de uns 30 MB).');
+  return files;
+}
 
 // Nome do bot que está usando: aparece no grupo de abas dele e no registro de atividade.
 // Ordem: --name "X", BROWSER_ACCESS_BOT_AGENT (ou MAUS_CHROME_AGENT), o app Maus, o nome que o app manda ao conectar.
@@ -79,6 +89,7 @@ const TOOLS = [
   { name: 'chrome_snapshot', description: 'Retrato atual de uma aba: elementos com refs e o texto da página.', inputSchema: { type: 'object', properties: tabArg, required: ['tab'] }, run: async (a) => fmtPage(await call('snapshot', a)) },
   { name: 'chrome_click', description: 'Clica num elemento (ref do último retrato) e devolve o novo retrato.', inputSchema: { type: 'object', properties: { ...tabArg, ref: { type: 'string' } }, required: ['tab', 'ref'] }, run: async (a) => fmtPage(await call('click', a)) },
   { name: 'chrome_type', description: 'Escreve num campo (substitui o conteúdo); submit=true aperta Enter. Nunca use para senhas, códigos ou dados de cartão.', inputSchema: { type: 'object', properties: { ...tabArg, ref: { type: 'string' }, text: { type: 'string' }, submit: { type: 'boolean' } }, required: ['tab', 'ref', 'text'] }, run: async (a) => fmtPage(await call('type', a)) },
+  { name: 'chrome_upload', description: 'Anexa arquivos do computador num campo de arquivo da página, sem abrir a janela do sistema. files são caminhos absolutos; selector é o CSS do input (padrão: input[type=file]). Só arquivos que a pessoa pediu para enviar.', inputSchema: { type: 'object', properties: { ...tabArg, files: { type: 'array', items: { type: 'string' } }, selector: { type: 'string' } }, required: ['tab', 'files'] }, run: async (a) => fmtPage(await call('upload', { ...a, files: loadFiles(a.files) })) },
   { name: 'chrome_press', description: 'Aperta uma tecla de verdade na aba: Enter, Tab, Escape, Backspace, setas, PageDown, PageUp, Home, End, Space ou uma letra.', inputSchema: { type: 'object', properties: { ...tabArg, key: { type: 'string' } }, required: ['tab', 'key'] }, run: async (a) => fmtPage(await call('press', a)) },
   { name: 'chrome_screenshot', description: 'Print da aba, mesmo em segundo plano. fullPage=true pega a página inteira.', inputSchema: { type: 'object', properties: { ...tabArg, fullPage: { type: 'boolean' } }, required: ['tab'] }, run: async (a) => { const r = await call('screenshot', a); return { image: r }; } },
   { name: 'chrome_errors', description: 'Erros da aba, como no DevTools: erros e avisos do console, exceções e chamadas de rede que falharam (status e trecho da resposta). A primeira chamada liga a gravação; depois repita a ação na tela e chame de novo. clear=true limpa depois de ler. Senhas e tokens reconhecidos vêm ocultos.', inputSchema: { type: 'object', properties: { ...tabArg, clear: { type: 'boolean' } }, required: ['tab'] }, run: async (a) => fmtReport(await call('errors', a)) },
