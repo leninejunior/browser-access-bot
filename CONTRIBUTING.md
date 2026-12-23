@@ -9,7 +9,7 @@ Problemas, ideias e pull requests são bem-vindos, em português ou inglês.
 
 ## Preparar
 
-Precisa do Node 20 ou mais novo. O projeto não tem dependências, então não há `npm install`.
+A ponte roda no Node 20 ou mais novo; para rodar os testes, use o Node 22 ou mais novo. O projeto não tem dependências, então não há `npm install`.
 
 ```bash
 git clone https://github.com/leninejunior/browser-access-bot.git
