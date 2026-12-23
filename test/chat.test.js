@@ -211,3 +211,16 @@ test('reconhece desafio para humanos na página (sem resolver)', async () => {
   assert.equal(challenge(), null);
   delete globalThis.document;
 });
+
+test('agente que já tem a extensão configurada: abre a sessão sem mandar outra cópia', async (t) => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bab-chat-'));
+  const events = []; const logs = [];
+  const chat = createChat({ dir, emit: (e) => events.push(e), log: (l) => logs.push(l) });
+  t.after(() => chat.stopAll());
+  const { agents } = await chat.handle('save', { kind: 'acp', name: 'Dup', command: `CONFLITO=1 ${FAKE}` });
+  await chat.handle('send', { id: agents[0].id, text: 'oi' });
+  await until(() => events.some((e) => e.type === 'busy' && e.busy === false));
+  const { messages } = await chat.handle('history', { id: agents[0].id });
+  assert.equal(messages.at(-1).text, 'eco: oi');
+  assert.ok(logs.some((l) => l.includes('mcp:nenhum')));
+});

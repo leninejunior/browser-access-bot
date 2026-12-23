@@ -9,7 +9,8 @@ process.stdin.on('data', (c) => {
     const m = JSON.parse(buf.slice(0, i)); buf = buf.slice(i + 1);
     if (!m.method) { permWait.get(m.id)?.(m.result); continue; }
     if (m.method === 'initialize') out({ id: m.id, result: { protocolVersion: 1, agentCapabilities: { loadSession: true } } });
-    else if (m.method === 'session/new') { process.stderr.write(`mcp:${m.params.mcpServers[0].name}:${m.params.mcpServers[0].args.at(-1)}\n`); out({ id: m.id, result: { sessionId: 'S1' } }); }
+    else if (m.method === 'session/new' && process.env.CONFLITO && m.params.mcpServers.length) out({ id: m.id, error: { code: -32603, message: 'session MCP server name conflicts with a host or plugin server' } });
+    else if (m.method === 'session/new') { if (!m.params.mcpServers.length) { process.stderr.write('mcp:nenhum\n'); out({ id: m.id, result: { sessionId: 'S1' } }); continue; } process.stderr.write(`mcp:${m.params.mcpServers[0].name}:${m.params.mcpServers[0].args.at(-1)}\n`); out({ id: m.id, result: { sessionId: 'S1' } }); }
     else if (m.method === 'session/load') { upd('S1', { sessionUpdate: 'user_message_chunk', content: { type: 'text', text: 'antes' } }); upd('S1', { sessionUpdate: 'agent_message_chunk', content: { type: 'text', text: 'lembrado' } }); out({ id: m.id, result: null }); }
     else if (m.method === 'session/prompt') {
       const text = m.params.prompt[0].text;

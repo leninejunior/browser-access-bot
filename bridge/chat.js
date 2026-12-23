@@ -217,17 +217,23 @@ export function createChat({ dir, emit = () => {}, log = () => {} }) {
         const init = await req('initialize', { protocolVersion: 1, clientCapabilities: { fs: { readTextFile: false, writeTextFile: false }, terminal: false }, clientInfo: { name: 'browser-access-bot', version: '0.6.2' } });
         caps = init.agentCapabilities || {};
         // O agente ganha as ferramentas do navegador, com o próprio nome no grupo de abas.
-        const mcpServers = [{ name: 'browser-access-bot', command: process.execPath, args: [MCP, '--name', a.name], env: [] }];
+        let mcpServers = [{ name: 'browser-access-bot', command: process.execPath, args: [MCP, '--name', a.name], env: [] }];
+        // Se o agente já tem a extensão na configuração dele, alguns (como o Muse) recusam a segunda cópia. Aí vai sem.
+        const dup = (e) => /conflict|already|duplicate/i.test(String(e && e.message || e));
+        const open = async (method, params) => {
+          try { return await req(method, { ...params, mcpServers }); }
+          catch (e) { if (!dup(e) || !mcpServers.length) throw e; log(`${a.name}: já tem a extensão configurada; usando a dele.`); mcpServers = []; return req(method, { ...params, mcpServers }); }
+        };
         const s = st(a.id);
         const cwd = a.cwd || os.homedir();
         if (s.sessionId && caps.loadSession) {
           // Enquanto o agente recarrega, o painel continua mostrando a conversa guardada.
           const before = s.messages;
           const finish = (msgs) => { ad.replaying = false; current = null; s.messages = msgs; saveState(); emit({ type: 'history', agent: a.id, messages: s.messages }); };
-          try { s.messages = []; ad.replaying = true; ad.before = before; await req('session/load', { sessionId: s.sessionId, cwd, mcpServers }); finish([...s.messages, ...(pending ? [pending] : [])]); return; }
+          try { s.messages = []; ad.replaying = true; ad.before = before; await open('session/load', { sessionId: s.sessionId, cwd }); finish([...s.messages, ...(pending ? [pending] : [])]); return; }
           catch { finish(pending && !before.includes(pending) ? [...before, pending] : before); }
         }
-        const r = await req('session/new', { cwd, mcpServers });
+        const r = await open('session/new', { cwd });
         if (s.sessionId) push(a.id, { role: 'system', text: 'Comecei uma sessão nova com o agente.' });
         s.sessionId = r.sessionId; saveState();
       })();
