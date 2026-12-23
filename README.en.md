@@ -82,6 +82,7 @@ Any number of bots can share the same browser at once:
 | `chrome_snapshot` | Return a fresh snapshot of a tab |
 | `chrome_click` | Click an element by ref |
 | `chrome_type` | Type into an element by ref; `submit` presses Enter |
+| `chrome_upload` | Attach files from your computer to a file field, without opening the system dialog |
 | `chrome_press` | Press a real key (Enter, Tab, arrows…) |
 | `chrome_screenshot` | Screenshot a tab, even in the background |
 | `chrome_errors` | Read the tab's errors, like DevTools: console, exceptions and failed network calls. The first call starts recording |
