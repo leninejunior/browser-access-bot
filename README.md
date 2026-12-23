@@ -113,11 +113,11 @@ Use o mesmo bloco JSON do Claude Desktop, no arquivo de cada um:
 | Windsurf | `~/.codeium/windsurf/mcp_config.json` |
 | Gemini CLI | `~/.gemini/settings.json` |
 
-**Muse (app e terminal)**
+**Muse (terminal)**
 ```bash
 muse mcp add browser-access-bot --user -- node ~/browser-access-bot/bridge/mcp.js --name Muse
 ```
-Vale para o app Muse e para o `muse` no terminal. Abra uma conversa nova depois.
+Abra uma conversa nova depois. Vale só para o `muse` no terminal: o **app Muse** para Mac não lê essa configuração e usa a extensão própria da Meta para o Chrome.
 
 **Codex**
 
@@ -297,6 +297,10 @@ Cabeçalhos, cookies e o que foi enviado nas chamadas nunca são lidos. Das resp
 - As conversas do painel e as chaves dos agentes ficam só no seu computador, em `~/.browser-access-bot`, em arquivos que só o seu usuário lê. A chave nunca vai para o navegador.
 - O registro `~/.browser-access-bot/activity.log` só pode ser lido pelo seu usuário e nunca guarda o que foi digitado.
 - O assistente é orientado a tratar o conteúdo das páginas como dado, nunca como ordem, e a não digitar senhas nem dados de cartão.
+
+## Contribuir
+
+Veja o [guia de contribuição](CONTRIBUTING.md) e o [Código de Conduta](CODE_OF_CONDUCT.md).
 
 ## Apoie o projeto
 
